@@ -1,1 +1,7 @@
- * Added some stability, translation and UX improvements
+* Automatic backups are always encrypted with a backup password
+* Export asks for locked notebooks; fingerprint locks are never removed
+* Lock and read-only changes no longer undo checklist ticks
+* File-linked notes are kept when the file can't be read
+* No Google cloud backup; phone-to-phone transfer still works
+* TalkBack, contrast and performance improvements
+* SD card saves and widget fixes

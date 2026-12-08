@@ -109,6 +109,19 @@ jobs:
           files: dist/Tomato-Notes_*.apk
           generate_release_notes: true
           body: |
+            ## New in 1.3
+
+            1. **Encrypted automatic backups** — Automatic backups now need a backup password and are always encrypted (AES-256-GCM). Until you set one in Manage automatic backups, Settings shows "Backup password needed" and no plain-text backup is written.
+            2. **Locks hold** — Exporting notes asks for each locked notebook. A fingerprint lock is never removed when no fingerprint can be read; the phone's screen lock is offered instead. The recycle bin and widget setup hide notes of locked notebooks. The keyboard doesn't learn text from locked notes.
+            3. **No lost edits** — Changing read-only, a lock, tags, the title or the notebook no longer undoes checklist ticks you just made. A deleted note can't come back from a last-moment save.
+            4. **Notes linked to files** — A file that can't be read no longer deletes its note: the note shows "file unavailable" with Try again and Stop linking. Backups now include the text of these notes. Saving to an SD card or USB drive works again on Android 6-10.
+            5. **Backups and privacy** — Notes no longer go to Google cloud backup. Moving to a new phone with the phone-to-phone transfer still brings them along.
+            6. **TalkBack** — The add buttons have names, notes, notebooks and checklist items can be moved with Move up / Move down, counters announce their value, read-only notes say so, and the PIN screen reads its keys.
+            7. **Easier to read** — Done checklist items and red text on the dark theme have more contrast.
+            8. **Faster with many notes** — Note previews, search and list updates no longer run on the main thread, and search waits until you stop typing.
+            9. **Widgets** — Tapping a checklist row opens the right note, and widgets keep updating after the app was closed.
+            10. **Fixes** — Opening damaged or very large files no longer crashes the app. Links in the Markdown preview open only web and email addresses.
+
             ## New in 1.2
 
             1. **Undo instead of "Are you sure?"** — With the recycle bin on, deleting a note or notebook happens at once and shows an Undo button. Permanent deletes still ask first. Deleting a locked notebook asks for its lock.

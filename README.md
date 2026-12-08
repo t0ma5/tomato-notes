@@ -30,9 +30,10 @@ The Simple Notes Pro workflow, plus notebooks, locks, and a recycle bin. Still o
 - **Swipe and filter** — Swipe a note card right to pin it, left to delete it. Chips above the grid show only pinned notes, checklists, or locked notes.
 
 **Private**
-- **Lock** a note or a whole notebook with fingerprint, pattern, PIN, or password. Locked content stays hidden in previews, search, widgets, share targets, and the recents screen until you unlock.
+- **Lock** a note or a whole notebook with fingerprint, pattern, PIN, or password. Locked content stays hidden in previews, search, widgets, share targets, the recycle bin, and the recents screen until you unlock. A fingerprint lock is never dropped: if no fingerprint can be read, the phone's screen lock unlocks it instead.
 - **Read-only** — Freeze a text note, checklist, or counter so it cannot be edited by accident.
-- **Encrypted exports** — AES-256-GCM with a password (PBKDF2-SHA256 key), or plain text with none. Automatic backups run daily at 06:00; Settings shows the last and next backup and has Back up now.
+- **Encrypted exports** — AES-256-GCM with a password (PBKDF2-SHA256 key), or plain text with none. Automatic backups run daily at 06:00 and are always encrypted with a backup password; Settings shows the last and next backup and has Back up now.
+- **No cloud copy** — Notes stay out of Google cloud backup. The phone-to-phone transfer still moves them to a new phone.
 
 **Write**
 - Text notes with Markdown preview, checklists, and counter notes with colored +/− buttons.
@@ -67,7 +68,7 @@ Release APKs come from `assembleCoreRelease` (local and GitHub Actions). Names:
 | --- | --- |
 | App ID | `tomato.notes` |
 | GitHub repo | [t0ma5/tomato-notes](https://github.com/t0ma5/tomato-notes) |
-| App version | 1.2 (versionCode 102) |
+| App version | 1.3 (versionCode 103) |
 | minSdk | 23 |
 | targetSdk / compileSdk | 36 (Android 16) |
 | JVM bytecode | 17 |

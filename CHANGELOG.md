@@ -1,6 +1,24 @@
 Changelog
 ==========
 
+Version 1.3 *(2026-12-09)*
+----------------------------
+
+ * Automatic backups are always encrypted and need a backup password; without one, no backup is written
+ * Exporting notes asks for each locked notebook
+ * Fingerprint locks are never removed when no fingerprint can be read; the screen lock is offered instead
+ * Recycle bin and widget setup hide notes of locked notebooks; the keyboard doesn't learn locked text
+ * Changing read-only, lock, tags, title or notebook no longer undoes checklist ticks
+ * A deleted note can't come back from a last-moment save
+ * A file-linked note is no longer deleted when its file can't be read; backups include its text
+ * Saving to SD cards and USB drives works again on Android 6-10
+ * No Google cloud backup of notes; phone-to-phone transfer still works
+ * TalkBack: named add buttons, Move up / Move down, counter values, read-only state, PIN keys
+ * More contrast for done checklist items and red text on dark
+ * Previews, search and list updates run off the main thread; search waits until you stop typing
+ * Widget checklist rows open the right note; widgets keep updating after the app closes
+ * Damaged or very large files no longer crash the app; Markdown links open only web and email addresses
+
 Version 1.2 *(2026-11-03)*
 ----------------------------
 
