@@ -16,11 +16,9 @@ dependencyResolutionManagement {
 rootProject.name = "tomato-notes"
 include(":app")
 
-val simpleCommonsDir = rootDir.resolve("Simple-Commons")
-if (simpleCommonsDir.exists()) {
-    includeBuild("Simple-Commons") {
-        dependencySubstitution {
-            substitute(module("com.github.SimpleMobileTools:Simple-Commons")).using(project(":commons"))
-        }
+// Commons is vendored in Simple-Commons/ (upstream eceb48949 plus our edits). Never pulled from JitPack.
+includeBuild("Simple-Commons") {
+    dependencySubstitution {
+        substitute(module("com.github.SimpleMobileTools:Simple-Commons")).using(project(":commons"))
     }
 }

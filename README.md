@@ -75,9 +75,9 @@ Release APKs come from `assembleCoreRelease` (local and GitHub Actions). Names:
 | Android Gradle Plugin | 8.13.2 |
 | Kotlin / KSP | 2.2.10 |
 | Room | 2.8.4 |
-| Material Components | 1.12.0 (via Commons, bumped by `scripts/patch_commons.py`) |
+| Material Components | 1.12.0 (via vendored Commons) |
 | Local JDK | 25 (do not point Gradle at JDK 17) |
 | CI JDK | Temurin 17 |
-| Commons | `SimpleMobileTools/Simple-Commons` @ `eceb48949e`, patched by `python scripts/patch_commons.py` |
+| Commons | Vendored in `Simple-Commons/` (from `SimpleMobileTools/Simple-Commons` @ `eceb48949e`, with our changes) |
 
-Checkout Simple-Commons next to the app (gitignored `Simple-Commons/`), run `python scripts/patch_commons.py`, then `./gradlew assembleCoreRelease`. When that directory exists, Gradle `includeBuild`s it instead of the JitPack AAR. Sign with gitignored `keystore.properties` and `app/keystore.jks` (GitHub secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+Commons lives in this repo under `Simple-Commons/`, and Gradle `includeBuild`s it. Edit it there like app code. Build with `./gradlew assembleCoreRelease`. Sign with gitignored `keystore.properties` and `app/keystore.jks` (GitHub secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
