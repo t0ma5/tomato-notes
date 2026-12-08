@@ -72,6 +72,37 @@ fun Context.getCardSurfaceColor(): Int {
     }
 }
 
+private const val MIN_TEXT_CONTRAST = 4.5
+
+// The primary color for text on the given background. Toolbars, buttons and icons keep the primary color itself;
+// as text it must reach 4.5:1. The default dark red (md_red_700) is 3.76:1 on the dark background, so the lighter
+// md_red_400 (5.37:1) stands in there. Any other color that is too close to the background is blended toward
+// the text color until it can be read.
+fun Context.getPrimaryTextColor(background: Int = getProperBackgroundColor()): Int {
+    val primary = getProperPrimaryColor()
+    val opaqueBackground = ColorUtils.setAlphaComponent(background, 255)
+    if (ColorUtils.calculateContrast(primary, opaqueBackground) >= MIN_TEXT_CONTRAST) {
+        return primary
+    }
+
+    val darkRed = resources.getColor(com.simplemobiletools.commons.R.color.md_red_700, theme)
+    val lightRed = resources.getColor(com.simplemobiletools.commons.R.color.md_red_400, theme)
+    if (primary == darkRed && ColorUtils.calculateContrast(lightRed, opaqueBackground) >= MIN_TEXT_CONTRAST) {
+        return lightRed
+    }
+
+    val textColor = getProperTextColor()
+    var ratio = 0.2f
+    while (ratio < 1f) {
+        val blended = ColorUtils.blendARGB(primary, textColor, ratio)
+        if (ColorUtils.calculateContrast(blended, opaqueBackground) >= MIN_TEXT_CONTRAST) {
+            return blended
+        }
+        ratio += 0.2f
+    }
+    return textColor
+}
+
 fun Context.getMutedTextColor(): Int {
     if (config.isUsingSystemTheme) {
         return getProperTextColor().adjustAlpha(0.7f)
@@ -174,8 +205,26 @@ fun Context.backupNotes(notifySuccess: Boolean = false, onDone: (() -> Unit)? = 
     }
 }
 
+// The backup password, or null when none is set or its Keystore key is gone (reinstall, new phone)
+fun Context.getAutoBackupPassword(): String? = BackupKeyStore.unwrap(config.autoBackupPassword)?.takeIf { it.isNotEmpty() }
+
+// True when automatic backups can't run until the user sets a backup password
+fun Context.isAutoBackupPasswordNeeded() = config.autoBackupPasswordNeeded || config.autoBackupPassword.isEmpty()
+
 // Runs on a background thread: Room refuses main-thread queries and exportNotes reads notebooks
 private fun Context.backupNotesSync(notifySuccess: Boolean) {
+    // Automatic backups are always encrypted. Without a usable password nothing is written, Settings shows why
+    val password = getAutoBackupPassword()
+    if (password == null) {
+        config.autoBackupPasswordNeeded = true
+        if (notifySuccess) {
+            toast(R.string.backup_password_required)
+        }
+        scheduleNextAutomaticBackup()
+        return
+    }
+    config.autoBackupPasswordNeeded = false
+
     val notesToBackup = NotesHelper(this).getNotesSync()
     if (notesToBackup.isEmpty()) {
         toast(com.simplemobiletools.commons.R.string.no_entries_for_exporting)
@@ -229,7 +278,7 @@ private fun Context.backupNotesSync(notifySuccess: Boolean) {
     }
 
     // exportNotes closes the stream on every path
-    val exportResult = NotesHelper(this).exportNotes(notesToBackup, outputStream)
+    val exportResult = NotesHelper(this).exportNotes(notesToBackup, outputStream, password)
     if (exportResult == ExportResult.EXPORT_OK) {
         config.lastAutoBackupTime = DateTime.now().millis
         if (notifySuccess) {

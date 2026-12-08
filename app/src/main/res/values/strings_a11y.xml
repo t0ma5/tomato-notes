@@ -15,4 +15,7 @@
     <string name="a11y_note_unlocked">Unlocked</string>
     <string name="a11y_pinned">Pinned</string>
     <string name="a11y_customize_colors_system_hint">Includes System default (Material You)</string>
+    <string name="a11y_move_up">Move up</string>
+    <string name="a11y_move_down">Move down</string>
+    <string name="a11y_untitled_note">Untitled note</string>
 </resources>

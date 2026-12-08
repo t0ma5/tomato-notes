@@ -7,6 +7,8 @@ import android.view.TouchDelegate
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.hypot
@@ -34,6 +36,9 @@ class NotebooksAdapter(
         var handleDragStarted = false
         var handleDownRawX = 0f
         var handleDownRawY = 0f
+
+        // TalkBack actions added on the last bind, removed before the next one
+        val accessibilityActionIds = mutableListOf<Int>()
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -79,8 +84,8 @@ class NotebooksAdapter(
                 notebookNoteCount.text
             ).joinToString(", ")
 
+            // The handle keeps its "Notebook actions" label from the layout: that is what a tap on it opens
             notebookDragHandle.applyColorFilter(muted)
-            notebookDragHandle.contentDescription = context.getString(R.string.a11y_reorder_item)
             notebookDragHandle.expandTouchAreaTo48dp()
             val touchSlop = ViewConfiguration.get(root.context).scaledTouchSlop
             notebookDragHandle.setOnTouchListener { _, event ->
@@ -114,7 +119,39 @@ class NotebooksAdapter(
                 itemLongClick(notebook)
                 true
             }
+            bindAccessibilityActions(holder)
         }
+    }
+
+    // TalkBack: the long press is named after what it opens, and the drag is offered as Move up / Move down
+    private fun bindAccessibilityActions(holder: ViewHolder) {
+        val view = holder.itemView
+        val context = view.context
+        ViewCompat.replaceAccessibilityAction(
+            view,
+            AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
+            context.getString(R.string.notebook_actions),
+            null
+        )
+        holder.accessibilityActionIds.forEach { ViewCompat.removeAccessibilityAction(view, it) }
+        holder.accessibilityActionIds.clear()
+        holder.accessibilityActionIds += ViewCompat.addAccessibilityAction(view, context.getString(R.string.a11y_move_up)) { _, _ ->
+            moveByOne(holder, -1)
+        }
+        holder.accessibilityActionIds += ViewCompat.addAccessibilityAction(view, context.getString(R.string.a11y_move_down)) { _, _ ->
+            moveByOne(holder, 1)
+        }
+        holder.accessibilityActionIds.removeAll { it == View.NO_ID }
+    }
+
+    // One step of the drag: the same move and save, so a notebook stays among those with its pin state
+    private fun moveByOne(holder: ViewHolder, step: Int): Boolean {
+        val position = holder.bindingAdapterPosition
+        if (position == RecyclerView.NO_POSITION || !onItemMove(position, position + step)) {
+            return false
+        }
+        onDragFinished()
+        return true
     }
 
     override fun getItemCount() = notebooks.size

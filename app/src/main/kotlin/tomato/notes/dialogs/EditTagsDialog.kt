@@ -26,8 +26,11 @@ class EditTagsDialog(val activity: SimpleActivity, val note: Note, val callback:
                             .split(',')
                             .map { it.trim() }
                             .filter { it.isNotEmpty() }
-                        note.setTagList(values)
-                        NotesHelper(activity).insertOrUpdateNote(note) {
+                        val noteId = note.id ?: return@setOnClickListener
+                        // only the tags column is written, the rest of the stored note stays as it is
+                        val tags = note.copy().apply { setTagList(values) }.tags
+                        NotesHelper(activity).updateNote({ updateTags(noteId, tags) }) {
+                            note.tags = tags
                             alertDialog.dismiss()
                             callback(note)
                         }

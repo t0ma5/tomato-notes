@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:installLocation="auto">
 
     <uses-permission
@@ -21,15 +22,23 @@
 
     <application
         android:name=".App"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:appCategory="productivity"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_launcher_name"
         android:localeConfig="@xml/locale_config"
         android:roundIcon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme">
+        android:theme="@style/AppTheme"
+        tools:targetApi="s">
+
+        <!-- Commons theme sharing with the "Thank You" app: exported with no permission, and not used here -->
+        <receiver
+            android:name="com.simplemobiletools.commons.receivers.SharedThemeReceiver"
+            tools:node="remove" />
 
         <activity
             android:name=".activities.SplashActivity"
@@ -78,7 +87,6 @@
             android:name=".activities.WidgetConfigureActivity"
             android:exported="true"
             android:label="@string/widget_note"
-            android:screenOrientation="portrait"
             android:theme="@style/MyWidgetConfigTheme">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -89,7 +97,6 @@
             android:name=".activities.NotebookWidgetConfigureActivity"
             android:exported="true"
             android:label="@string/notebook_widget"
-            android:screenOrientation="portrait"
             android:theme="@style/MyWidgetConfigTheme">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -106,7 +113,6 @@
         <activity
             android:name="com.simplemobiletools.commons.activities.CustomizationActivity"
             android:configChanges="orientation"
-            android:enableOnBackInvokedCallback="false"
             android:exported="false"
             android:label="@string/customize_colors"
             android:parentActivityName=".activities.SettingsActivity" />

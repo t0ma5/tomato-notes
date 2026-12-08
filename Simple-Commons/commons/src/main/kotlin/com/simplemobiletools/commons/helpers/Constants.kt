@@ -12,6 +12,13 @@ import com.simplemobiletools.commons.R
 import com.simplemobiletools.commons.extensions.normalizeString
 import com.simplemobiletools.commons.models.contacts.LocalContact
 import com.simplemobiletools.commons.overloads.times
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.RejectedExecutionHandler
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 const val EXTERNAL_STORAGE_PROVIDER_AUTHORITY = "com.android.externalstorage.documents"
 const val EXTRA_SHOW_ADVANCED = "android.content.extra.SHOW_ADVANCED"
@@ -448,11 +455,21 @@ const val VIEW_TYPE_UNEVEN_GRID = 3
 
 fun isOnMainThread() = Looper.myLooper() == Looper.getMainLooper()
 
+// One shared pool for all background work instead of a new Thread per call. Like the old threads, an uncaught
+// exception still reaches the default handler; idle threads end after 30 seconds.
+private val backgroundExecutor: ExecutorService by lazy {
+    val threadNumber = AtomicInteger(1)
+    val threadFactory = ThreadFactory { runnable -> Thread(runnable, "commons-bg-${threadNumber.getAndIncrement()}") }
+    // all 64 threads busy: start a plain thread, as before, rather than drop the work or block the caller
+    val overflowHandler = RejectedExecutionHandler { runnable, _ -> Thread(runnable).start() }
+    ThreadPoolExecutor(0, 64, 30L, TimeUnit.SECONDS, SynchronousQueue<Runnable>(), threadFactory, overflowHandler)
+}
+
 fun ensureBackgroundThread(callback: () -> Unit) {
     if (isOnMainThread()) {
-        Thread {
+        backgroundExecutor.execute {
             callback()
-        }.start()
+        }
     } else {
         callback()
     }

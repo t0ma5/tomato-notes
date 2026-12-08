@@ -4,4 +4,26 @@
     <string name="no_notes_yet">No notes yet</string>
     <!-- Empty state button and the short label of the launcher shortcut, keep it at most 10 characters -->
     <string name="new_note_short">New note</string>
+
+    <!-- Title offered for a note made from a file when a note with the file's name already exists. %1$s is the file name -->
+    <string name="note_title_from_file">%1$s (file)</string>
+
+    <!-- A note linked to a file whose file can't be read. %1$s is the file's path -->
+    <string name="linked_file_unavailable">The file linked to this note can\'t be read right now:\n%1$s\n\nIt may be on storage that isn\'t connected, or access to it was removed. The note is kept.</string>
+    <string name="linked_file_retry">Try again</string>
+    <string name="stop_linking">Stop linking</string>
+    <string name="stop_linking_confirmation">The note will no longer be linked to the file. It keeps the text last stored in the app, which may be older than the file or empty. The file itself is not changed.</string>
+    <string name="file_write_no_access">The file could not be saved: access to its folder was not granted</string>
+
+    <!-- A fingerprint-locked note on a device where no fingerprint can be checked -->
+    <string name="fingerprint_lock_unavailable">This note is locked with a fingerprint, but no fingerprint can be checked on this device right now. The note stays locked. You can open it with the screen lock of the device instead.</string>
+    <string name="use_screen_lock">Use screen lock</string>
+    <string name="screen_lock_not_set">Set a screen lock or add a fingerprint in the device settings to open this note</string>
+
+    <!-- Accessibility (TalkBack) -->
+    <string name="a11y_read_only">Read-only</string>
+    <plurals name="a11y_word_count">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
 </resources>

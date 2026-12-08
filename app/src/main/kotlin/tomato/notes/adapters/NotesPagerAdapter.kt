@@ -43,12 +43,17 @@ class NotesPagerAdapter(fm: FragmentManager, val notes: List<Note>, val activity
 
     override fun getPageTitle(position: Int) = notes[position].title
 
-    fun updateCurrentNoteData(position: Int, path: String, value: String) {
+    // storedText is what the note's file or database value now holds, so the editor knows it has nothing unsaved
+    fun updateCurrentNoteData(position: Int, path: String, value: String, storedText: String) {
         (fragments[position])?.apply {
             updateNotePath(path)
             updateNoteValue(value)
+            (this as? TextFragment)?.onTextStored(storedText)
         }
     }
+
+    // The text of a text note's editor, or null while the note's own text is not loaded into it
+    fun getLoadedNoteText(position: Int) = (fragments[position] as? TextFragment)?.getTextIfLoaded()
 
     fun getFragment(position: Int) = fragments[position]
 

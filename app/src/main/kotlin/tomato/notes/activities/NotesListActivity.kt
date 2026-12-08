@@ -31,7 +31,6 @@ import com.simplemobiletools.commons.extensions.getProperPrimaryColor
 import com.simplemobiletools.commons.extensions.getProperTextColor
 import com.simplemobiletools.commons.extensions.hideKeyboard
 import com.simplemobiletools.commons.extensions.onTextChangeListener
-import com.simplemobiletools.commons.extensions.performSecurityCheck
 import com.simplemobiletools.commons.extensions.toast
 import com.simplemobiletools.commons.extensions.updateTextColors
 import com.simplemobiletools.commons.extensions.viewBinding
@@ -45,6 +44,7 @@ import tomato.notes.adapters.SearchResultsAdapter
 import tomato.notes.databinding.ActivityNotesListBinding
 import tomato.notes.dialogs.DeleteNoteDialog
 import tomato.notes.dialogs.NewNoteDialog
+import tomato.notes.dialogs.performNoteSecurityCheck
 import tomato.notes.extensions.config
 import tomato.notes.extensions.getMutedTextColor
 import tomato.notes.extensions.notesDB
@@ -53,13 +53,16 @@ import tomato.notes.extensions.unlockNotebookIfNeeded
 import tomato.notes.helpers.NOTEBOOK_ID
 import tomato.notes.helpers.NoteSearchHelper
 import tomato.notes.helpers.NoteSearchResult
+import tomato.notes.helpers.NoteSearchRunner
 import tomato.notes.helpers.NotebookUnlockSession
 import tomato.notes.helpers.NotesHelper
 import tomato.notes.helpers.NotebooksHelper
 import tomato.notes.helpers.OPEN_NEW_NOTE_DIALOG
 import tomato.notes.helpers.OPEN_NOTE_ID
 import tomato.notes.helpers.RecycleBinHelper
+import tomato.notes.helpers.SEARCH_DEBOUNCE_MS
 import tomato.notes.helpers.applyProperColors
+import tomato.notes.helpers.buildNotePreviews
 import tomato.notes.helpers.showUndoSnackbar
 import tomato.notes.models.Note
 import tomato.notes.models.NoteType
@@ -83,9 +86,13 @@ class NotesListActivity : SimpleActivity() {
     private var isFilterNotebookUnlocked = false
     private var isUnlockPromptShowing = false
 
-    // Search: the tag whose notes are listed (null for a text search), and a counter that drops stale results
+    // Preview lines by note id, built together with allNotes off the main thread
+    private var notePreviews = emptyMap<Long, List<String>>()
+    private var refreshGeneration = 0
+
+    // Search: the tag whose notes are listed (null for a text search), and the runner that drops stale searches
     private var searchTag: String? = null
-    private var searchGeneration = 0
+    private val searchRunner = NoteSearchRunner()
     private var isSettingSearchText = false
 
     private var useSharedAxisMotion = false
@@ -217,6 +224,11 @@ class NotesListActivity : SimpleActivity() {
         updateEmptyState()
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        searchRunner.cancel()
+    }
+
     override fun finish() {
         super.finish()
         if (useSharedAxisMotion && !skipCloseMotion) {
@@ -323,18 +335,29 @@ class NotesListActivity : SimpleActivity() {
             return
         }
 
+        val generation = ++refreshGeneration
+        val notebookId = filterNotebookId
         ensureBackgroundThread {
-            val notebooks = notebooksDB.getNotebooks()
-            notebooksById = notebooks.associateBy { it.id ?: 0L }
-            val notes = if (filterNotebookId > 0L) {
-                notesDB.getNotesInNotebook(filterNotebookId)
+            val notebooks = notebooksDB.getNotebooks().associateBy { it.id ?: 0L }
+            val notes = if (notebookId > 0L) {
+                notesDB.getNotesInNotebook(notebookId)
             } else {
                 notesDB.getNotes()
             }
+            // The previews read linked files and parse checklists, so they are built here, not while binding.
+            // Notes of a notebook that is still locked get none; the list is reloaded after an unlock.
+            val previews = buildNotePreviews(this, notes.filter { NotebookUnlockSession.canShow(notebooks[it.notebookId]) })
             runOnUiThread {
-                if (!canShowFilteredContent()) {
+                // a newer refresh (or another notebook) replaces this one; the fields are only set here, on the UI thread
+                val isStale = generation != refreshGeneration || notebookId != filterNotebookId
+                if (isStale || !canShowFilteredContent()) {
+                    if (isStale && canShowFilteredContent()) {
+                        onDone?.invoke()
+                    }
                     return@runOnUiThread
                 }
+                notebooksById = notebooks
+                notePreviews = previews
                 updateTitle()
                 // pinned notes first, each group keeps its own order (the sort is stable)
                 allNotes = notes.sortedByDescending { it.isPinned() }
@@ -347,7 +370,9 @@ class NotesListActivity : SimpleActivity() {
 
     // Empties the grid while a locked notebook waits for its lock, without showing the empty state
     private fun clearShownNotes() {
+        refreshGeneration++
         allNotes = emptyList()
+        notePreviews = emptyMap()
         hasLoadedNotes = false
         adapter?.updateItems(emptyList(), emptyMap(), showNotebook = filterNotebookId == 0L)
         binding.notesFilterScroll.beGone()
@@ -357,7 +382,7 @@ class NotesListActivity : SimpleActivity() {
     private fun showNotes() {
         val chipFilter = activeFilter()
         binding.notesFilterScroll.beVisibleIf(allNotes.size >= 2)
-        adapter?.updateItems(allNotes.filter { it.matchesFilter(chipFilter) }, notebooksById, showNotebook = filterNotebookId == 0L)
+        adapter?.updateItems(allNotes.filter { it.matchesFilter(chipFilter) }, notebooksById, showNotebook = filterNotebookId == 0L, newPreviews = notePreviews)
         updateEmptyState()
     }
 
@@ -424,7 +449,9 @@ class NotesListActivity : SimpleActivity() {
     // Shown once the notes were loaded and nothing passes: "New note" when there are no notes at all,
     // "Clear filter" when only the filter chip left nothing
     private fun updateEmptyState() {
-        val isEmpty = hasLoadedNotes && canShowFilteredContent() && adapter?.itemCount == 0
+        // counted from the notes, as the adapter takes a new list over only after its background diff
+        val chipFilter = activeFilter()
+        val isEmpty = hasLoadedNotes && canShowFilteredContent() && allNotes.none { it.matchesFilter(chipFilter) }
         binding.notesEmptyHolder.beVisibleIf(isEmpty)
         if (!isEmpty) {
             return
@@ -499,11 +526,9 @@ class NotesListActivity : SimpleActivity() {
             return
         }
 
-        performSecurityCheck(
-            protectionType = note.protectionType,
-            requiredHash = note.protectionHash,
-            successCallback = { _, _ -> callback() }
-        )
+        performNoteSecurityCheck(note) {
+            callback()
+        }
     }
 
     private fun doDeleteNote(note: Note, deleteFile: Boolean) {
@@ -671,7 +696,8 @@ class NotesListActivity : SimpleActivity() {
             editText.onTextChangeListener { query ->
                 if (!isSettingSearchText) {
                     searchTag = null
-                    performSearch(query)
+                    // typing waits a moment, so a fast typist starts one search, not one per letter
+                    performSearch(query, SEARCH_DEBOUNCE_MS)
                 }
             }
             addTransitionListener { _, _, newState ->
@@ -688,7 +714,7 @@ class NotesListActivity : SimpleActivity() {
     }
 
     private fun closeSearch() {
-        searchGeneration++
+        searchRunner.cancel()
         searchAdapter?.updateItems(emptyList())
         if (binding.notesListSearchView.isShowing) {
             binding.notesListSearchView.hide()
@@ -703,7 +729,7 @@ class NotesListActivity : SimpleActivity() {
             SearchView.TransitionState.HIDING -> updateStatusbarColor(getProperPrimaryColor())
             SearchView.TransitionState.HIDDEN -> {
                 searchTag = null
-                searchGeneration++
+                searchRunner.cancel()
                 setSearchText("")
                 searchAdapter?.updateItems(emptyList())
                 updateStatusbarColor(getProperPrimaryColor())
@@ -737,33 +763,29 @@ class NotesListActivity : SimpleActivity() {
         loadTagResults(tag)
     }
 
+    // Inside a notebook only its notes are loaded and searched
     private fun loadTagResults(tag: String) {
-        val generation = ++searchGeneration
         val chipFilter = activeFilter()
-        ensureBackgroundThread {
-            val results = NoteSearchHelper(this).notesWithTag(tag).filterForCurrentNotebook().filterForChip(chipFilter)
-            runOnUiThread {
-                if (generation == searchGeneration && canShowFilteredContent()) {
-                    searchAdapter?.updateItems(results)
-                }
+        val notebookId = filterNotebookId
+        searchRunner.submit(0L, { NoteSearchHelper(this).notesWithTag(tag, notebookId).filterForChip(chipFilter) }) { results ->
+            if (canShowFilteredContent()) {
+                searchAdapter?.updateItems(results)
             }
         }
     }
 
-    private fun performSearch(query: String) {
-        val generation = ++searchGeneration
+    private fun performSearch(query: String, delayMs: Long = 0L) {
         if (query.isBlank() || !canShowFilteredContent()) {
+            searchRunner.cancel()
             searchAdapter?.updateItems(emptyList())
             return
         }
 
         val chipFilter = activeFilter()
-        ensureBackgroundThread {
-            val results = NoteSearchHelper(this).search(query).filterForCurrentNotebook().filterForChip(chipFilter)
-            runOnUiThread {
-                if (generation == searchGeneration && canShowFilteredContent()) {
-                    searchAdapter?.updateItems(results)
-                }
+        val notebookId = filterNotebookId
+        searchRunner.submit(delayMs, { isStale -> NoteSearchHelper(this).search(query, notebookId, isStale).filterForChip(chipFilter) }) { results ->
+            if (canShowFilteredContent()) {
+                searchAdapter?.updateItems(results)
             }
         }
     }
@@ -778,15 +800,6 @@ class NotesListActivity : SimpleActivity() {
             loadTagResults(tag)
         } else {
             performSearch(binding.notesListSearchView.editText.text.toString())
-        }
-    }
-
-    private fun List<NoteSearchResult>.filterForCurrentNotebook(): List<NoteSearchResult> {
-        if (filterNotebookId <= 0L) {
-            return this
-        }
-        return filter { result ->
-            result.notebook?.id == filterNotebookId || result.note?.notebookId == filterNotebookId
         }
     }
 

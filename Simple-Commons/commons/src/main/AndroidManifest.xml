@@ -2,10 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <queries>
-        <package android:name="com.simplemobiletools.thankyou.debug" />
-        <package android:name="com.simplemobiletools.thankyou" />
-    </queries>
+    <!-- No <queries> for com.simplemobiletools.thankyou: any app could take that package name and push its theme
+         (SharedThemeReceiver is removed in the app manifest), so the shared-theme paths stay off. -->
 
     <uses-feature
         android:name="android.hardware.faketouch"

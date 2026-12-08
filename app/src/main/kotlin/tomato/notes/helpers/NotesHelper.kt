@@ -1,6 +1,7 @@
 package tomato.notes.helpers
 
 import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import com.google.gson.Gson
@@ -14,6 +15,7 @@ import tomato.notes.databases.NotesDatabase
 import tomato.notes.extensions.config
 import tomato.notes.extensions.notesDB
 import tomato.notes.extensions.notebooksDB
+import tomato.notes.interfaces.NotesDao
 import tomato.notes.models.ChecklistItem
 import tomato.notes.models.Note
 import tomato.notes.models.Notebook
@@ -22,6 +24,7 @@ import tomato.notes.models.BackupData
 import tomato.notes.models.BackupSettings
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.File
 import java.io.OutputStream
 import java.util.concurrent.Callable
 
@@ -100,6 +103,17 @@ class NotesHelper(val context: Context) {
             val noteId = context.notesDB.insertOrUpdate(note)
             Handler(Looper.getMainLooper()).post {
                 callback?.invoke(noteId)
+            }
+        }
+    }
+
+    // Writes only the given columns of an existing note (see NotesDao), then runs the callback on the main thread.
+    // Example: updateNote { notesDB.updateReadOnly(id, true) }
+    fun updateNote(update: NotesDao.() -> Unit, callback: (() -> Unit)? = null) {
+        ensureBackgroundThread {
+            context.notesDB.update()
+            Handler(Looper.getMainLooper()).post {
+                callback?.invoke()
             }
         }
     }
@@ -213,10 +227,16 @@ class NotesHelper(val context: Context) {
 
             note.notebookId = targetNotebookId
             note.deletedTs = 0L
+            // The backup holds the text of file-linked notes. Without the file on this device the note becomes a normal note
+            if (note.path.isNotEmpty() && !isLinkedFileAvailable(note.path)) {
+                note.path = ""
+            }
 
             val existingNoteId = activity.notesDB.getNoteIdWithTitleInNotebook(note.title, targetNotebookId)
             val existingNote = existingNoteId?.let { activity.notesDB.getNoteWithId(it) }
-            if (existingNoteId != null && existingNote != null && existingNote.value == note.value) {
+            // Compare with the linked file's text, as that is what export wrote for a file-linked note
+            val existingValue = existingNote?.let { it.getNoteStoredValue(activity) ?: it.value }
+            if (existingNoteId != null && existingNote != null && existingValue == note.value) {
                 rememberChecklistSorting(sortingsToSave, existingNoteId, note, sorting)
                 skipped++
             } else {
@@ -250,16 +270,16 @@ class NotesHelper(val context: Context) {
                 val checklistSorting = ArrayList<Int?>(notesToBackup.size)
                 val checklistItemOrder = ArrayList<List<Int>?>(notesToBackup.size)
                 val exportNotes = notesToBackup.map { note ->
+                    // A note linked to a file keeps its text in that file, the database value is empty or old.
+                    // The database value is the fallback when the file can't be read now
+                    val storedValue = if (note.path.isNotEmpty()) note.getNoteStoredValue(context) ?: note.value else note.value
                     val sorting = if (note.type == NoteType.TYPE_CHECKLIST) config.getChecklistSorting(note.id) else null
                     checklistSorting.add(sorting)
                     // The file lists checklist items in on-screen order; the stored order goes alongside so import can restore it
-                    val displayOrder = sorting?.let { checklistInDisplayOrder(note.value, it, config.moveDoneChecklistItems) }
+                    val displayOrder = sorting?.let { checklistInDisplayOrder(storedValue, it, config.moveDoneChecklistItems) }
                     checklistItemOrder.add(displayOrder?.second)
-                    note.copy(protectionType = PROTECTION_NONE, protectionHash = "").also { copy ->
+                    note.copy(value = displayOrder?.first ?: storedValue, protectionType = PROTECTION_NONE, protectionHash = "").also { copy ->
                         copy.notebookTitle = notebooksById[note.notebookId]?.title
-                        if (displayOrder != null) {
-                            copy.value = displayOrder.first
-                        }
                     }
                 }
                 val exportNotebooks = notebooks.map { it.copy(protectionType = PROTECTION_NONE, protectionHash = "") }
@@ -295,6 +315,18 @@ class NotesHelper(val context: Context) {
             ExportResult.EXPORT_OK
         } catch (e: Exception) {
             ExportResult.EXPORT_FAIL
+        }
+    }
+
+    private fun isLinkedFileAvailable(path: String): Boolean {
+        return try {
+            if (path.startsWith("content://")) {
+                context.contentResolver.openInputStream(Uri.parse(path))?.use { true } ?: false
+            } else {
+                File(path).let { it.isFile && it.canRead() }
+            }
+        } catch (e: Exception) {
+            false
         }
     }
 

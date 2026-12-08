@@ -6,4 +6,23 @@
     <string name="next_backup">Next backup: %s</string>
     <string name="no_backup_yet">No backup yet</string>
     <string name="back_up_now">Back up now</string>
+    <!-- Day label and time, e.g. "Today 06:00" -->
+    <string name="backup_day_and_time" translatable="false">%1$s %2$s</string>
+
+    <!-- Automatic backups are always encrypted with a password set in Manage automatic backups -->
+    <string name="backup_password">Backup password</string>
+    <string name="backup_password_set">Password set</string>
+    <string name="backup_password_not_set">Not set</string>
+    <string name="backup_password_info">Automatic backups are encrypted with this password. You need it to import a backup, and it cannot be recovered.</string>
+    <string name="backup_password_required">Set a backup password first</string>
+    <string name="backup_password_needed">Backup password needed, automatic backups are paused. Tap to set it.</string>
+    <string name="import_encrypted_backup">Encrypted backup, enter its password</string>
+    <string name="backup_file_too_large">The file is too large to import, the limit is 10 MB</string>
+
+    <!-- Manual export: notes of locked notebooks the user did not unlock -->
+    <string name="unlock_notebook_to_export">Unlock “%s” to export its notes</string>
+    <plurals name="export_skipped_locked_notebook_notes">
+        <item quantity="one">%d note in a locked notebook was left out</item>
+        <item quantity="other">%d notes in locked notebooks were left out</item>
+    </plurals>
 </resources>

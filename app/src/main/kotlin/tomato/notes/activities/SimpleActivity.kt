@@ -116,8 +116,9 @@ open class SimpleActivity : BaseSimpleActivity() {
     }
 
     private fun aboutMonthYear(): String {
-        val calendar = java.util.Calendar.getInstance()
-        val month = java.text.DateFormatSymbols(java.util.Locale.US).months[calendar.get(java.util.Calendar.MONTH)]
-        return "$month ${calendar.get(java.util.Calendar.YEAR)}"
+        // month and year in the order and wording of the user's language
+        val locale = java.util.Locale.getDefault()
+        val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMMyyyy")
+        return java.text.SimpleDateFormat(pattern, locale).format(java.util.Date())
     }
 }

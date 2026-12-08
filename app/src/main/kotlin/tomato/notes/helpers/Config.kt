@@ -168,6 +168,16 @@ class Config(context: Context) : BaseConfig(context) {
         prefs.edit().putBoolean("$CHECKED_ITEMS_COLLAPSED_PREFIX$noteId", collapsed).apply()
     }
 
+    // The automatic backup password, encrypted with an AndroidKeyStore key (see BackupKeyStore). Never the plain password.
+    var autoBackupPassword: String
+        get() = prefs.getString(AUTO_BACKUP_PASSWORD, "")!!
+        set(autoBackupPassword) = prefs.edit().putString(AUTO_BACKUP_PASSWORD, autoBackupPassword).apply()
+
+    // Set when an automatic backup was skipped because it had no usable password, shown in Settings
+    var autoBackupPasswordNeeded: Boolean
+        get() = prefs.getBoolean(AUTO_BACKUP_PASSWORD_NEEDED, false)
+        set(autoBackupPasswordNeeded) = prefs.edit().putBoolean(AUTO_BACKUP_PASSWORD_NEEDED, autoBackupPasswordNeeded).apply()
+
     // Material You for home-screen widgets on Android 12+, instead of the customized widget colors
     var widgetUseDynamicColors: Boolean
         get() = prefs.getBoolean(WIDGET_USE_DYNAMIC_COLORS, false)

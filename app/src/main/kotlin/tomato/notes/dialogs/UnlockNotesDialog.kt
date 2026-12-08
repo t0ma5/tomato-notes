@@ -1,9 +1,18 @@
 package tomato.notes.dialogs
 
+import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
 import android.content.DialogInterface
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.fragment.app.FragmentActivity
 import com.simplemobiletools.commons.activities.BaseSimpleActivity
+import com.simplemobiletools.commons.dialogs.ConfirmationDialog
 import com.simplemobiletools.commons.extensions.*
+import com.simplemobiletools.commons.helpers.PROTECTION_FINGERPRINT
 import tomato.notes.R
 import tomato.notes.databinding.DialogUnlockNotesBinding
 import tomato.notes.databinding.ItemLockedNoteBinding
@@ -45,19 +54,15 @@ class UnlockNotesDialog(val activity: BaseSimpleActivity, val notes: List<Note>,
             lockedUnlockedImage.applyColorFilter(redColor)
             lockedNoteHolder.setOnClickListener {
                 if (note.id !in unlockedNoteIds) {
-                    activity.performSecurityCheck(
-                        protectionType = note.protectionType,
-                        requiredHash = note.protectionHash,
-                        successCallback = { _, _ ->
-                            unlockedNoteIds.add(note.id!!)
-                            lockedUnlockedImage.apply {
-                                setImageResource(R.drawable.ic_lock_open_vector)
-                                applyColorFilter(greenColor)
-                                contentDescription = activity.getString(R.string.a11y_note_unlocked)
-                            }
-                            updatePositiveButton()
+                    activity.performNoteSecurityCheck(note) {
+                        unlockedNoteIds.add(note.id!!)
+                        lockedUnlockedImage.apply {
+                            setImageResource(R.drawable.ic_lock_open_vector)
+                            applyColorFilter(greenColor)
+                            contentDescription = activity.getString(R.string.a11y_note_unlocked)
                         }
-                    )
+                        updatePositiveButton()
+                    }
                 } else {
                     unlockedNoteIds.remove(note.id)
                     lockedUnlockedImage.apply {
@@ -77,5 +82,66 @@ class UnlockNotesDialog(val activity: BaseSimpleActivity, val notes: List<Note>,
         } else {
             activity.getString(com.simplemobiletools.commons.R.string.skip)
         }
+    }
+}
+
+// Asks for a note's lock. A fingerprint lock is never removed when no fingerprint can be read (none enrolled, the sensor
+// is unavailable, a security update is pending): the note stays locked and the device's screen lock is offered instead.
+fun Activity.performNoteSecurityCheck(note: Note, failureCallback: (() -> Unit)? = null, successCallback: () -> Unit) {
+    if (note.protectionType == PROTECTION_FINGERPRINT && !isBiometricIdAvailable()) {
+        ConfirmationDialog(
+            this,
+            "",
+            R.string.fingerprint_lock_unavailable,
+            R.string.use_screen_lock,
+            com.simplemobiletools.commons.R.string.cancel
+        ) {
+            showScreenLockPrompt(successCallback, failureCallback)
+        }
+    } else {
+        performSecurityCheck(
+            protectionType = note.protectionType,
+            requiredHash = note.protectionHash,
+            successCallback = { _, _ -> successCallback() },
+            failureCallback = failureCallback
+        )
+    }
+}
+
+// The system prompt for the device PIN, pattern or password (or a biometric, should one be usable again).
+// androidx.biometric shows the system's confirm-credential screen itself on Android versions without a combined prompt.
+private fun Activity.showScreenLockPrompt(successCallback: () -> Unit, failureCallback: (() -> Unit)?) {
+    val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+    if (this !is FragmentActivity || keyguardManager?.isDeviceSecure != true) {
+        toast(R.string.screen_lock_not_set, Toast.LENGTH_LONG)
+        failureCallback?.invoke()
+        return
+    }
+
+    val promptInfo = BiometricPrompt.PromptInfo.Builder()
+        .setTitle(getText(com.simplemobiletools.commons.R.string.authenticate))
+        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+        .build()
+
+    val callback = object : BiometricPrompt.AuthenticationCallback() {
+        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+            successCallback()
+        }
+
+        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+            val isCanceledByUser = errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON || errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
+                errorCode == BiometricPrompt.ERROR_CANCELED
+            if (!isCanceledByUser) {
+                toast(errString.toString())
+            }
+            failureCallback?.invoke()
+        }
+    }
+
+    try {
+        BiometricPrompt(this, callback).authenticate(promptInfo)
+    } catch (e: Exception) {
+        showErrorToast(e)
+        failureCallback?.invoke()
     }
 }

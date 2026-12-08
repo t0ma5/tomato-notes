@@ -46,6 +46,40 @@
 
     </RelativeLayout>
 
+    <!-- Shown instead of the editor while the note's linked file can't be read -->
+    <LinearLayout
+        android:id="@+id/note_file_unavailable_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/activity_margin"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="@dimen/activity_margin"
+        android:visibility="gone">
+
+        <com.simplemobiletools.commons.views.MyTextView
+            android:id="@+id/note_file_unavailable_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/linked_file_unavailable" />
+
+        <Button
+            android:id="@+id/note_file_retry"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/medium_margin"
+            android:text="@string/linked_file_retry" />
+
+        <Button
+            android:id="@+id/note_file_stop_linking"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/stop_linking" />
+    </LinearLayout>
+
     <ScrollView
         android:id="@+id/notes_scrollview"
         android:layout_width="match_parent"

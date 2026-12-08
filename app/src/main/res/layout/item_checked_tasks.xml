@@ -15,6 +15,7 @@
         android:id="@+id/checked_tasks_title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
         android:paddingTop="@dimen/normal_margin"
         android:paddingBottom="@dimen/normal_margin"
         android:textSize="@dimen/bigger_text_size"

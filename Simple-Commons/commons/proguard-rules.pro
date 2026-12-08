@@ -6,10 +6,8 @@
 -dontwarn com.bumptech.glide.load.resource.bitmap.HardwareConfigState
 -dontwarn com.bumptech.glide.manager.RequestManagerRetriever
 
+# Keeps exception class names (not members) readable: error toasts and crash traces show them
 -keep public class * extends java.lang.Exception
-
--keep class android.support.v7.widget.SearchView { *; }
--keep class com.simplemobiletools.commons.models.PhoneNumber { *; }
 
 # Joda
 -dontwarn org.joda.convert.**
@@ -17,13 +15,7 @@
 -keep class org.joda.time.** { *; }
 -keep interface org.joda.time.** { *; }
 
--keep public class * implements com.bumptech.glide.module.GlideModule
--keep public class * extends com.bumptech.glide.module.AppGlideModule
--keep class com.bumptech.glide.GeneratedAppGlideModuleImpl
--keep public enum com.bumptech.glide.load.ImageHeaderParser$** {
-  **[] $VALUES;
-  public *;
-}
+# Glide ships its own keep rules
 -dontwarn java.lang.invoke.StringConcatFactory
 -dontwarn javax.swing.tree.TreeNode
 

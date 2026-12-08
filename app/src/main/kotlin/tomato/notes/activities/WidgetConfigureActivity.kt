@@ -14,6 +14,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.simplemobiletools.commons.dialogs.ColorPickerDialog
 import com.simplemobiletools.commons.dialogs.RadioGroupDialog
+import tomato.notes.dialogs.performNoteSecurityCheck
 import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.IS_CUSTOMIZING_COLORS
 import com.simplemobiletools.commons.helpers.PROTECTION_FINGERPRINT
@@ -149,16 +150,13 @@ class WidgetConfigureActivity : SimpleActivity() {
     private fun unlockAndShowNote(note: Note, failureCallback: (() -> Unit)? = null) {
         val notebook = mNotebooks[note.notebookId]
         val showNote = {
-            if (note.protectionType == PROTECTION_NONE || note.shouldBeUnlocked(this)) {
+            if (note.protectionType == PROTECTION_NONE) {
                 updateCurrentNote(note)
             } else {
-                performSecurityCheck(
-                    protectionType = note.protectionType,
-                    requiredHash = note.protectionHash,
-                    successCallback = { _, _ -> updateCurrentNote(note) },
-                    // The commons biometric prompt reports each misread finger as a failure, so don't close on it
-                    failureCallback = if (note.protectionType == PROTECTION_FINGERPRINT) null else failureCallback
-                )
+                // The commons biometric prompt reports each misread finger as a failure, so don't close on it
+                performNoteSecurityCheck(note, if (note.protectionType == PROTECTION_FINGERPRINT) null else failureCallback) {
+                    updateCurrentNote(note)
+                }
             }
         }
 
@@ -170,9 +168,17 @@ class WidgetConfigureActivity : SimpleActivity() {
     }
 
     private fun showNoteSelector() {
+        // This screen opens from the home screen, so a note in a locked notebook is listed without its title
+        // ("Note in <notebook>") until that notebook is unlocked; picking it asks for the lock
         val items = ArrayList<RadioItem>()
         mNotes.forEach {
-            items.add(RadioItem(it.id!!.toInt(), it.title))
+            val notebook = mNotebooks[it.notebookId]
+            val title = if (notebook == null || NotebookUnlockSession.canShow(notebook)) {
+                it.title
+            } else {
+                getString(R.string.deleted_note_in_notebook, notebook.title)
+            }
+            items.add(RadioItem(it.id!!.toInt(), title))
         }
 
         RadioGroupDialog(this, items, mCurrentNoteId.toInt()) {

@@ -18,7 +18,9 @@ import com.simplemobiletools.commons.views.MyRecyclerView
 import tomato.notes.databinding.OpenNoteItemBinding
 import tomato.notes.extensions.applyNoteCardBackground
 import tomato.notes.extensions.config
+import tomato.notes.extensions.getCardSurfaceColor
 import tomato.notes.extensions.getMutedTextColor
+import tomato.notes.extensions.getPrimaryTextColor
 import tomato.notes.models.ChecklistItem
 import tomato.notes.models.CounterItem
 import tomato.notes.models.Note
@@ -65,7 +67,7 @@ class OpenNoteAdapter(
             root.setupCard()
             openNoteItemTitle.apply {
                 text = note.title
-                setTextColor(properPrimaryColor)
+                setTextColor(activity.getPrimaryTextColor(activity.getCardSurfaceColor()))
             }
             val formattedText = note.getFormattedValue(root.context)
             openNoteItemText.beGoneIf(formattedText.isNullOrBlank() || note.isLocked())

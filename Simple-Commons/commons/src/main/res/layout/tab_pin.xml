@@ -11,6 +11,7 @@
         android:layout_height="@dimen/medium_icon_size"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="@dimen/activity_margin"
+        android:importantForAccessibility="no"
         android:src="@drawable/ic_lock_outlined_vector" />
 
     <com.simplemobiletools.commons.views.MyTextView
@@ -155,6 +156,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
+                android:contentDescription="@string/pin_delete_last_digit"
                 android:text="C" />
 
             <com.simplemobiletools.commons.views.MyTextView
@@ -171,6 +173,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
+                android:contentDescription="@string/ok"
                 android:padding="@dimen/activity_margin"
                 android:src="@drawable/ic_check_vector" />
 

@@ -92,6 +92,13 @@ class WidgetAdapter(val context: Context, val intent: Intent) : RemoteViewsServi
                 }
 
                 setViewVisibility(getProperChecklistTextView(context), View.VISIBLE)
+                // The strike-through isn't read out, so TalkBack gets the state in words. Rows are reused, so always set it.
+                val description = when {
+                    checklistItem.isSectionHeader() -> checklistItem.title
+                    checklistItem.isDone -> context.getString(R.string.a11y_checklist_item_checked, checklistItem.title)
+                    else -> context.getString(R.string.a11y_checklist_item_not_checked, checklistItem.title)
+                }
+                setContentDescription(R.id.checklist_text_holder, description)
 
                 Intent().apply {
                     putExtra(OPEN_NOTE_ID, noteId)

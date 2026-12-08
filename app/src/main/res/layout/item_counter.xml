@@ -29,6 +29,7 @@
         android:id="@+id/counter_value"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
         android:paddingStart="@dimen/normal_margin"
         android:paddingEnd="@dimen/normal_margin"
         android:textSize="@dimen/bigger_text_size"

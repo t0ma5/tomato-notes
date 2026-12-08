@@ -121,10 +121,13 @@ class PinTab(context: Context, attrs: AttributeSet) : BaseSecurityTab(context, a
     private fun resetPin() {
         pin = ""
         binding.pinLockCurrentPin.text = ""
+        binding.pinLockCurrentPin.contentDescription = null
     }
 
+    // TalkBack reads "3 digits entered" instead of "star star star"
     private fun updatePinCode() {
         binding.pinLockCurrentPin.text = "*".repeat(pin.length)
+        binding.pinLockCurrentPin.contentDescription = resources.getQuantityString(R.plurals.pin_digits_entered, pin.length, pin.length)
     }
 
     private fun getHashedPin(): String {

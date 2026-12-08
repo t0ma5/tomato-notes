@@ -2,16 +2,23 @@ package tomato.notes.adapters
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.simplemobiletools.commons.extensions.getProperPrimaryColor
 import com.simplemobiletools.commons.extensions.getProperTextColor
 import tomato.notes.databinding.ItemSearchResultBinding
+import tomato.notes.extensions.getPrimaryTextColor
 import tomato.notes.helpers.NoteSearchResult
 
+// ListAdapter calculates the diff on a background thread; rows compare by id and the two shown lines
 class SearchResultsAdapter(
-    private var items: List<NoteSearchResult>,
+    items: List<NoteSearchResult>,
     private val itemClick: (NoteSearchResult) -> Unit
-) : RecyclerView.Adapter<SearchResultsAdapter.ViewHolder>() {
+) : ListAdapter<NoteSearchResult, SearchResultsAdapter.ViewHolder>(DIFF_CALLBACK) {
+
+    init {
+        updateItems(items)
+    }
 
     class ViewHolder(val binding: ItemSearchResultBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -21,18 +28,29 @@ class SearchResultsAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val item = items[position]
+        val item = getItem(position)
         holder.binding.searchResultTitle.text = item.title
-        holder.binding.searchResultTitle.setTextColor(holder.itemView.context.getProperPrimaryColor())
+        holder.binding.searchResultTitle.setTextColor(holder.itemView.context.getPrimaryTextColor())
         holder.binding.searchResultSubtitle.text = item.subtitle
         holder.binding.searchResultSubtitle.setTextColor(holder.itemView.context.getProperTextColor())
-        holder.itemView.setOnClickListener { itemClick(item) }
+        // looked up on each tap, as an unchanged row keeps its views while its item is replaced
+        holder.itemView.setOnClickListener {
+            currentList.getOrNull(holder.bindingAdapterPosition)?.let(itemClick)
+        }
     }
 
-    override fun getItemCount() = items.size
-
+    // An empty list is passed as null, which clears the rows at once instead of after a background diff
     fun updateItems(newItems: List<NoteSearchResult>) {
-        items = newItems
-        notifyDataSetChanged()
+        submitList(newItems.ifEmpty { null })
+    }
+
+    companion object {
+        private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<NoteSearchResult>() {
+            override fun areItemsTheSame(oldItem: NoteSearchResult, newItem: NoteSearchResult) =
+                oldItem.note?.id == newItem.note?.id && oldItem.notebook?.id == newItem.notebook?.id
+
+            override fun areContentsTheSame(oldItem: NoteSearchResult, newItem: NoteSearchResult) =
+                oldItem.title == newItem.title && oldItem.subtitle == newItem.subtitle
+        }
     }
 }

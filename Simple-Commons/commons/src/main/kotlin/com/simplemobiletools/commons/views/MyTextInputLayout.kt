@@ -16,22 +16,18 @@ class MyTextInputLayout : TextInputLayout {
 
     constructor(context: Context, attrs: AttributeSet, defStyle: Int) : super(context, attrs, defStyle)
 
-    // we need to use reflection to make some colors work well
+    // the hint is muted text at rest and the accent color while focused, set through the public setters
     fun setColors(textColor: Int, accentColor: Int, backgroundColor: Int) {
         try {
             editText!!.setTextColor(textColor)
             editText!!.backgroundTintList = ColorStateList.valueOf(accentColor)
 
             val hintColor = if (editText!!.value.isEmpty()) textColor.adjustAlpha(HIGHER_ALPHA) else textColor
-            val defaultTextColor = TextInputLayout::class.java.getDeclaredField("defaultHintTextColor")
-            defaultTextColor.isAccessible = true
-            defaultTextColor.set(this, ColorStateList(arrayOf(intArrayOf(0)), intArrayOf(hintColor)))
-
-            val focusedTextColor = TextInputLayout::class.java.getDeclaredField("focusedTextColor")
-            focusedTextColor.isAccessible = true
-            focusedTextColor.set(this, ColorStateList(arrayOf(intArrayOf(0)), intArrayOf(accentColor)))
-
             val defaultHintTextColor = textColor.adjustAlpha(MEDIUM_ALPHA)
+            // setDefaultHintTextColor also sets the focused color, so the focused one goes second
+            setDefaultHintTextColor(ColorStateList.valueOf(defaultHintTextColor))
+            setHintTextColor(ColorStateList.valueOf(accentColor))
+
             val boxColorState = ColorStateList(
                 arrayOf(
                     intArrayOf(android.R.attr.state_active),
@@ -45,7 +41,6 @@ class MyTextInputLayout : TextInputLayout {
 
             setEndIconTintList(ColorStateList(arrayOf(intArrayOf(0)), intArrayOf(hintColor)))
             setBoxStrokeColorStateList(boxColorState)
-            defaultTextColor.set(this, ColorStateList(arrayOf(intArrayOf(0)), intArrayOf(defaultHintTextColor)))
             setHelperTextColor(ColorStateList.valueOf(textColor))
         } catch (e: Exception) {
         }

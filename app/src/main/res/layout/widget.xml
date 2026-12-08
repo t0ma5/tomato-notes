@@ -12,6 +12,7 @@
         android:layout_alignParentTop="true"
         android:layout_alignParentEnd="true"
         android:layout_alignParentBottom="true"
+        android:importantForAccessibility="no"
         android:src="@drawable/widget_round_background" />
 
     <TextView

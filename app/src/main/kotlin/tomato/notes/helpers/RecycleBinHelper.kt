@@ -72,9 +72,11 @@ class RecycleBinHelper(private val context: android.content.Context) {
                                 protectionHash = ""
                             )
                         )
+                    // targeted updates: a full-row write from this copy of the note could undo newer changes
+                    context.notesDB.updateNotebook(noteId, fallbackId)
+                    context.notesDB.restoreNote(noteId)
                     note.notebookId = fallbackId
                     note.deletedTs = 0L
-                    context.notesDB.insertOrUpdate(note)
                 }
                 notebook.isDeleted() -> {
                     context.notebooksDB.restoreNotebook(notebook.id!!)

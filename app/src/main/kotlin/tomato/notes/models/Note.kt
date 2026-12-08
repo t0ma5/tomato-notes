@@ -3,11 +3,40 @@ package tomato.notes.models
 import android.content.Context
 import android.net.Uri
 import androidx.room.*
-import com.simplemobiletools.commons.extensions.isBiometricIdAvailable
-import com.simplemobiletools.commons.helpers.PROTECTION_FINGERPRINT
 import com.simplemobiletools.commons.helpers.PROTECTION_NONE
 import kotlinx.serialization.Serializable
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+
+// Size limit for a file or shared content that becomes one note
+const val MAX_NOTE_FILE_BYTES = 1000 * 1000
+
+class NoteFileTooLargeException : IOException("File too large")
+
+// Reads text that comes from outside the app (opened files, content URIs) without trusting its reported size:
+// stops and throws NoteFileTooLargeException once more than maxBytes arrived. The caller closes the stream.
+fun InputStream.readNoteText(maxBytes: Int = MAX_NOTE_FILE_BYTES): String {
+    val bytes = ByteArrayOutputStream()
+    val chunk = ByteArray(8192)
+    var total = 0
+    while (true) {
+        val read = read(chunk)
+        if (read == -1) {
+            break
+        }
+
+        total += read
+        if (total > maxBytes) {
+            throw NoteFileTooLargeException()
+        }
+        bytes.write(chunk, 0, read)
+    }
+    return String(bytes.toByteArray(), Charsets.UTF_8)
+}
+
+fun File.readNoteText(maxBytes: Int = MAX_NOTE_FILE_BYTES): String = inputStream().use { it.readNoteText(maxBytes) }
 
 /**
  * Represents a note.
@@ -40,8 +69,7 @@ data class Note(
         return if (path.isNotEmpty()) {
             try {
                 if (path.startsWith("content://")) {
-                    val inputStream = context.contentResolver.openInputStream(Uri.parse(path))
-                    inputStream?.bufferedReader().use { it!!.readText() }
+                    context.contentResolver.openInputStream(Uri.parse(path))?.use { it.bufferedReader().readText() }
                 } else {
                     File(path).readText()
                 }
@@ -65,9 +93,5 @@ data class Note(
 
     fun setTagList(values: List<String>) {
         tags = values.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.joinToString(",")
-    }
-
-    fun shouldBeUnlocked(context: Context): Boolean {
-        return protectionType == PROTECTION_FINGERPRINT && !context.isBiometricIdAvailable()
     }
 }

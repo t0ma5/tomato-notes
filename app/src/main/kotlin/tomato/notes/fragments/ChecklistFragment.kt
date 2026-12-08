@@ -1,11 +1,14 @@
 package tomato.notes.fragments
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.simplemobiletools.commons.extensions.*
@@ -18,13 +21,13 @@ import tomato.notes.dialogs.MigrateChecklistItemsDialog
 import tomato.notes.dialogs.NewChecklistItemDialog
 import tomato.notes.dialogs.RenameChecklistItemDialog
 import tomato.notes.extensions.config
+import tomato.notes.extensions.notesDB
 import tomato.notes.extensions.updateWidgets
 import tomato.notes.helpers.CHECKED_ITEMS_TITLE_ID
 import tomato.notes.helpers.NOTE_ID
 import tomato.notes.helpers.NotesHelper
 import tomato.notes.interfaces.ChecklistItemsListener
 import tomato.notes.models.ChecklistItem
-import tomato.notes.models.Note
 import tomato.notes.models.SnapshotHistory
 import java.io.File
 
@@ -33,6 +36,10 @@ class ChecklistFragment : NoteFragment(), ChecklistItemsListener {
     private var noteId = 0L
     private val itemsHistory = SnapshotHistory()
     private var applyingHistory = false
+
+    // The stored text (or the linked file) could not be read as a checklist. Nothing is written while this is set,
+    // so the data that is there stays as it is.
+    private var loadFailed = false
 
     private lateinit var binding: FragmentChecklistBinding
 
@@ -74,40 +81,58 @@ class ChecklistFragment : NoteFragment(), ChecklistItemsListener {
         }
     }
 
+    // Reads and parses the note off the main thread, after any save that is still waiting
     private fun loadNoteById(noteId: Long) {
-        val ctx = context ?: return
-        NotesHelper(ctx.applicationContext).getNoteWithId(noteId) { storedNote ->
-            if (storedNote != null && activity?.isDestroyed == false) {
-                note = storedNote
+        val appContext = context?.applicationContext ?: return
+        noteIoExecutor.execute {
+            val storedNote = appContext.notesDB.getNoteWithId(noteId)?.takeUnless { it.isDeleted() }
+            val storedValue = storedNote?.getNoteStoredValue(appContext)
+            // Only the parse is guarded. An exception anywhere else must never be taken for old-format data.
+            val parsedItems = try {
+                val checklistItemType = object : TypeToken<List<ChecklistItem>>() {}.type
+                val parsed: List<ChecklistItem?> = Gson().fromJson<ArrayList<ChecklistItem>>(storedValue ?: "", checklistItemType) ?: ArrayList(1)
+                // checklist title can be null only because of the glitch in upgrade to 6.6.0, remove this check in the future
+                parsed.filterNotNull().filter { it.title != null && !it.isSectionHeader() }.toMutableList()
+            } catch (e: Exception) {
+                null
+            }
 
-                try {
-                    val checklistItemType = object : TypeToken<List<ChecklistItem>>() {}.type
-                    items = Gson().fromJson<ArrayList<ChecklistItem>>(storedNote.getNoteStoredValue(requireActivity()), checklistItemType) ?: ArrayList(1)
-
-                    // checklist title can be null only because of the glitch in upgrade to 6.6.0, remove this check in the future
-                    items = items.filter { it.title != null && !it.isSectionHeader() }.toMutableList() as ArrayList<ChecklistItem>
-                    setupFragment()
-                } catch (e: Exception) {
-                    migrateCheckListOnFailure(storedNote)
+            Handler(Looper.getMainLooper()).post {
+                if (storedNote == null || view == null || activity?.isDestroyed != false || isNoteDeleted) {
+                    return@post
                 }
+
+                note = storedNote
+                val hadFailed = loadFailed
+                loadFailed = false
+                when {
+                    storedValue != null && parsedItems != null -> items = parsedItems
+                    // Plain lines from before checklists were stored as JSON. Text that starts with "[" is JSON that
+                    // could not be parsed; rewriting that as plain items would overwrite the user's data.
+                    storedValue != null && !storedValue.trimStart().startsWith("[") -> migrateCheckListOnFailure(storedValue)
+                    else -> {
+                        loadFailed = true
+                        items = ArrayList()
+                        if (!hadFailed) {
+                            activity?.toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
+                        }
+                    }
+                }
+                setupFragment()
             }
         }
     }
 
-    private fun migrateCheckListOnFailure(note: Note) {
-        items.clear()
-
-        note.getNoteStoredValue(requireActivity())?.split("\n")?.map { it.trim() }?.filter { it.isNotBlank() }?.forEachIndexed { index, value ->
-            items.add(
-                ChecklistItem(
-                    id = index,
-                    title = value,
-                    isDone = false
-                )
+    private fun migrateCheckListOnFailure(storedValue: String) {
+        items = storedValue.split("\n").map { it.trim() }.filter { it.isNotBlank() }.mapIndexed { index, value ->
+            ChecklistItem(
+                id = index,
+                title = value,
+                isDone = false
             )
-        }
+        }.toMutableList()
 
-        saveChecklist()
+        saveNote()
     }
 
     private fun setupFragment() {
@@ -157,7 +182,7 @@ class ChecklistFragment : NoteFragment(), ChecklistItemsListener {
         }
 
         binding.apply {
-            val canEdit = (!note!!.isLocked() || shouldShowLockedContent) && !note!!.isReadOnly
+            val canEdit = (!note!!.isLocked() || shouldShowLockedContent) && !note!!.isReadOnly && !loadFailed
             checklistContentHolder.beVisibleIf(!note!!.isLocked() || shouldShowLockedContent)
             checklistFab.beVisibleIf(canEdit)
             setupLockedViews(this.toCommonBinding(), note!!)
@@ -241,15 +266,51 @@ class ChecklistFragment : NoteFragment(), ChecklistItemsListener {
             if (note?.isReadOnly == true) {
                 return@ChecklistAdapter
             }
+            val shownRows = shownRows()
             captureHistory()
             clickedNote.isDone = !clickedNote.isDone
 
+            // saveNote also refreshes the widgets, once the note is written
             saveNote()
-            setupAdapter()
-            context?.updateWidgets()
+            updateAdapterInPlace(shownRows)
         }.apply {
             binding.checklistList.adapter = this
         }
+    }
+
+    // What a row shows, kept from before a change so the adapter can be told exactly which rows changed or moved
+    private data class ShownRow(val id: Int, val title: String, val isDone: Boolean)
+
+    private fun shownRows() = (binding.checklistList.adapter as? ChecklistAdapter)?.items?.map { ShownRow(it.id, it.title, it.isDone) }
+
+    // Gives the current items to the existing adapter: only the rows that changed are rebound and the list keeps its place,
+    // instead of a new adapter rebinding everything
+    private fun updateAdapterInPlace(oldRows: List<ShownRow>?) {
+        val adapter = binding.checklistList.adapter as? ChecklistAdapter
+        val ctx = context
+        if (adapter == null || oldRows == null || ctx == null) {
+            setupAdapter()
+            return
+        }
+
+        items = ChecklistItem.sorted(
+            items = persistedItems(),
+            sorting = ctx.config.getChecklistSorting(noteId),
+            moveDoneToBottom = ctx.config.moveDoneChecklistItems
+        )
+        val newItems = displayedItems()
+        val newRows = newItems.map { ShownRow(it.id, it.title, it.isDone) }
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = oldRows.size
+
+            override fun getNewListSize() = newRows.size
+
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int) = oldRows[oldItemPosition].id == newRows[newItemPosition].id
+
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int) = oldRows[oldItemPosition] == newRows[newItemPosition]
+        })
+        adapter.items = newItems
+        diff.dispatchUpdatesTo(adapter)
     }
 
     private fun persistedItems() = items.filter { !it.isSectionHeader() }.toMutableList()
@@ -280,11 +341,12 @@ class ChecklistFragment : NoteFragment(), ChecklistItemsListener {
     }
 
     private fun saveNote(refreshIndex: Int = -1, callback: () -> Unit = {}) {
-        if (note == null) {
+        val currentNote = note ?: return
+        if (loadFailed || isNoteDeleted) {
             return
         }
 
-        if (note!!.path.isNotEmpty() && !note!!.path.startsWith("content://") && !File(note!!.path).exists()) {
+        if (currentNote.path.isNotEmpty() && !currentNote.path.startsWith("content://") && !File(currentNote.path).exists()) {
             return
         }
 
@@ -292,20 +354,39 @@ class ChecklistFragment : NoteFragment(), ChecklistItemsListener {
             return
         }
 
-        if (note != null) {
-            if (refreshIndex != -1) {
-                binding.checklistList.post {
-                    binding.checklistList.adapter?.notifyItemChanged(refreshIndex)
-                }
+        if (refreshIndex != -1) {
+            binding.checklistList.post {
+                binding.checklistList.adapter?.notifyItemChanged(refreshIndex)
             }
+        }
 
-            note!!.value = getChecklistItems()
-
-            // saveNoteValue writes the DB in the background itself, file exports must start on the main thread
-            val appContext = requireContext().applicationContext
-            saveNoteValue(note!!, note!!.value) {
+        val appContext = requireContext().applicationContext
+        val id = currentNote.id
+        if (currentNote.path.isNotEmpty() || id == null) {
+            // file exports must start on the main thread
+            currentNote.value = getChecklistItems()
+            saveNoteValue(currentNote, currentNote.value) {
                 appContext.updateWidgets()
                 if (activity?.isFinishing == false) {
+                    callback()
+                }
+            }
+            return
+        }
+
+        // The items are copied here and turned into JSON on the save thread, together with the DB write
+        val itemsToSave = persistedItems().map { it.copy() }
+        noteIoExecutor.execute {
+            val value = Gson().toJson(itemsToSave)
+            appContext.notesDB.updateValue(id, value)
+            appContext.updateWidgets()
+            Handler(Looper.getMainLooper()).post {
+                note?.value = value
+                val activity = activity
+                if (activity != null && !activity.isFinishing) {
+                    if (!activity.isDestroyed) {
+                        (activity as? MainActivity)?.noteSavedSuccessfully(currentNote.title)
+                    }
                     callback()
                 }
             }
@@ -330,7 +411,7 @@ class ChecklistFragment : NoteFragment(), ChecklistItemsListener {
         val isEmpty = persistedItems().isEmpty()
         binding.apply {
             fragmentPlaceholder.beVisibleIf(isEmpty)
-            fragmentPlaceholder2.beVisibleIf(isEmpty && note?.isReadOnly != true)
+            fragmentPlaceholder2.beVisibleIf(isEmpty && note?.isReadOnly != true && !loadFailed)
             checklistList.beVisibleIf(!isEmpty)
         }
     }

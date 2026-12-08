@@ -2,14 +2,20 @@ package tomato.notes.interfaces
 
 import androidx.room.*
 import tomato.notes.models.Note
+import tomato.notes.models.NoteType
+import tomato.notes.models.NoteTypeConverter
 
 @Dao
+@TypeConverters(NoteTypeConverter::class)
 interface NotesDao {
     @Query("SELECT * FROM notes WHERE deleted_ts = 0 ORDER BY sort_order ASC, title COLLATE UNICODE ASC")
     fun getNotes(): List<Note>
 
     @Query("SELECT * FROM notes WHERE notebook_id = :notebookId AND deleted_ts = 0 ORDER BY sort_order ASC, title COLLATE UNICODE ASC")
     fun getNotesInNotebook(notebookId: Long): List<Note>
+
+    @Query("SELECT COUNT(*) FROM notes WHERE notebook_id = :notebookId AND deleted_ts = 0")
+    fun getNoteCountInNotebook(notebookId: Long): Int
 
     @Query("SELECT MAX(sort_order) FROM notes WHERE deleted_ts = 0")
     fun getMaxSortOrder(): Int?
@@ -67,6 +73,33 @@ interface NotesDao {
 
     @Query("SELECT COUNT(*) FROM notes WHERE deleted_ts > 0")
     fun getDeletedNoteCount(): Int
+
+    // Targeted updates for existing notes. A full-row REPLACE from a stale in-memory copy would undo other changes
+    // (checklist ticks, locks), so each edit writes only its own columns. Use insertOrUpdate only for new notes and imports.
+    // Text is only written to live notes, so a save racing a delete can't bring the note back.
+    @Query("UPDATE notes SET value = :value WHERE id = :id AND deleted_ts = 0")
+    fun updateValue(id: Long, value: String): Int
+
+    @Query("UPDATE notes SET title = :title WHERE id = :id")
+    fun updateTitle(id: Long, title: String)
+
+    @Query("UPDATE notes SET protection_type = :protectionType, protection_hash = :protectionHash WHERE id = :id")
+    fun updateProtection(id: Long, protectionType: Int, protectionHash: String)
+
+    @Query("UPDATE notes SET is_read_only = :isReadOnly WHERE id = :id")
+    fun updateReadOnly(id: Long, isReadOnly: Boolean)
+
+    @Query("UPDATE notes SET tags = :tags WHERE id = :id")
+    fun updateTags(id: Long, tags: String)
+
+    @Query("UPDATE notes SET notebook_id = :notebookId WHERE id = :id")
+    fun updateNotebook(id: Long, notebookId: Long)
+
+    @Query("UPDATE notes SET path = :path WHERE id = :id")
+    fun updatePath(id: Long, path: String)
+
+    @Query("UPDATE notes SET type = :type WHERE id = :id")
+    fun updateType(id: Long, type: NoteType)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertOrUpdate(note: Note): Long

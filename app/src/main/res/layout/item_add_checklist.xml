@@ -3,6 +3,7 @@
     android:id="@+id/title_edit_text"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:hint="@string/a11y_add_item"
     android:inputType="textCapSentences"
     android:maxLength="500"
     android:textCursorDrawable="@null"

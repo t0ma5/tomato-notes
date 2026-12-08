@@ -1,6 +1,8 @@
 package tomato.notes.fragments
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -15,11 +17,10 @@ import tomato.notes.activities.SimpleActivity
 import tomato.notes.adapters.CounterAdapter
 import tomato.notes.databinding.FragmentCounterBinding
 import tomato.notes.dialogs.NewCounterItemDialog
+import tomato.notes.extensions.notesDB
 import tomato.notes.extensions.updateWidgets
 import tomato.notes.helpers.NOTE_ID
-import tomato.notes.helpers.NotesHelper
 import tomato.notes.models.CounterItem
-import tomato.notes.models.Note
 import tomato.notes.models.SnapshotHistory
 import java.io.File
 
@@ -82,20 +83,27 @@ class CounterFragment : NoteFragment() {
         }
     }
 
+    // Reads and parses the note off the main thread, after any save that is still waiting
     private fun loadNoteById(noteId: Long) {
-        NotesHelper(requireActivity()).getNoteWithId(noteId) { storedNote ->
-            if (storedNote != null && activity?.isDestroyed == false) {
-                note = storedNote
-                items = parseCounterItems(storedNote)
-                setupFragment()
+        val appContext = context?.applicationContext ?: return
+        noteIoExecutor.execute {
+            val storedNote = appContext.notesDB.getNoteWithId(noteId)?.takeUnless { it.isDeleted() }
+            // null when a linked file can't be read: the page is then left as it is rather than saved over as empty
+            val storedItems = storedNote?.getNoteStoredValue(appContext)?.let { parseCounterItems(it) }
+            Handler(Looper.getMainLooper()).post {
+                if (storedNote != null && storedItems != null && view != null && activity?.isDestroyed == false && !isNoteDeleted) {
+                    note = storedNote
+                    items = storedItems
+                    setupFragment()
+                }
             }
         }
     }
 
-    private fun parseCounterItems(note: Note): MutableList<CounterItem> {
+    private fun parseCounterItems(storedValue: String): MutableList<CounterItem> {
         return try {
             val counterItemType = object : TypeToken<List<CounterItem>>() {}.type
-            Gson().fromJson<ArrayList<CounterItem>>(note.getNoteStoredValue(requireActivity()), counterItemType) ?: ArrayList(1)
+            Gson().fromJson<ArrayList<CounterItem>>(storedValue, counterItemType) ?: ArrayList(1)
         } catch (e: Exception) {
             ArrayList(1)
         }
@@ -210,7 +218,7 @@ class CounterFragment : NoteFragment() {
     }
 
     private fun saveNote(refreshIndex: Int = -1, callback: () -> Unit = {}) {
-        if (note == null) {
+        if (note == null || isNoteDeleted) {
             return
         }
 

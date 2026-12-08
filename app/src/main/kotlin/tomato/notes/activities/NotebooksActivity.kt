@@ -30,10 +30,12 @@ import tomato.notes.extensions.updateWidgets
 import tomato.notes.helpers.OPEN_NEW_NOTE_DIALOG
 import tomato.notes.helpers.NOTEBOOK_ID
 import tomato.notes.helpers.NoteSearchHelper
+import tomato.notes.helpers.NoteSearchRunner
 import tomato.notes.helpers.OPEN_NOTE_ID
 import tomato.notes.helpers.NotebooksHelper
 import tomato.notes.helpers.NotesHelper
 import tomato.notes.helpers.RecycleBinHelper
+import tomato.notes.helpers.SEARCH_DEBOUNCE_MS
 import tomato.notes.helpers.applyProperColors
 import tomato.notes.helpers.showUndoSnackbar
 import tomato.notes.models.Note
@@ -45,9 +47,9 @@ class NotebooksActivity : SimpleActivity() {
     private var searchAdapter: SearchResultsAdapter? = null
     private var itemTouchHelper: ItemTouchHelper? = null
 
-    // Search: the tag whose notes are listed (null for a text search), and a counter that drops stale results
+    // Search: the tag whose notes are listed (null for a text search), and the runner that drops stale searches
     private var searchTag: String? = null
-    private var searchGeneration = 0
+    private val searchRunner = NoteSearchRunner()
     private var isSettingSearchText = false
 
     private var useSharedAxisMotion = false
@@ -170,6 +172,11 @@ class NotebooksActivity : SimpleActivity() {
         updateSearchColors()
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        searchRunner.cancel()
+    }
+
     override fun finish() {
         super.finish()
         if (useSharedAxisMotion && !skipCloseMotion) {
@@ -189,7 +196,8 @@ class NotebooksActivity : SimpleActivity() {
     private fun refreshNotebooks() {
         ensureBackgroundThread {
             val notebooks = notebooksDB.getNotebooks()
-            val counts = notesDB.getNotes().groupingBy { it.notebookId }.eachCount()
+            // counted in SQL, so no note bodies are loaded for this screen
+            val counts = notebooks.mapNotNull { it.id }.associateWith { notesDB.getNoteCountInNotebook(it) }
             runOnUiThread {
                 adapter?.updateItems(notebooks, counts)
                 updateEmptyState(notebooks.isEmpty())
@@ -421,7 +429,8 @@ class NotebooksActivity : SimpleActivity() {
             editText.onTextChangeListener { query ->
                 if (!isSettingSearchText) {
                     searchTag = null
-                    performSearch(query)
+                    // typing waits a moment, so a fast typist starts one search, not one per letter
+                    performSearch(query, SEARCH_DEBOUNCE_MS)
                 }
             }
             addTransitionListener { _, _, newState ->
@@ -431,7 +440,7 @@ class NotebooksActivity : SimpleActivity() {
     }
 
     private fun closeSearch() {
-        searchGeneration++
+        searchRunner.cancel()
         searchAdapter?.updateItems(emptyList())
         if (binding.notebooksSearchView.isShowing) {
             binding.notebooksSearchView.hide()
@@ -446,7 +455,7 @@ class NotebooksActivity : SimpleActivity() {
             SearchView.TransitionState.HIDING -> updateStatusbarColor(getProperPrimaryColor())
             SearchView.TransitionState.HIDDEN -> {
                 searchTag = null
-                searchGeneration++
+                searchRunner.cancel()
                 setSearchText("")
                 searchAdapter?.updateItems(emptyList())
                 updateStatusbarColor(getProperPrimaryColor())
@@ -477,31 +486,20 @@ class NotebooksActivity : SimpleActivity() {
     }
 
     private fun loadTagResults(tag: String) {
-        val generation = ++searchGeneration
-        ensureBackgroundThread {
-            val results = NoteSearchHelper(this).notesWithTag(tag)
-            runOnUiThread {
-                if (generation == searchGeneration) {
-                    searchAdapter?.updateItems(results)
-                }
-            }
+        searchRunner.submit(0L, { NoteSearchHelper(this).notesWithTag(tag) }) { results ->
+            searchAdapter?.updateItems(results)
         }
     }
 
-    private fun performSearch(query: String) {
-        val generation = ++searchGeneration
+    private fun performSearch(query: String, delayMs: Long = 0L) {
         if (query.isBlank()) {
+            searchRunner.cancel()
             searchAdapter?.updateItems(emptyList())
             return
         }
 
-        ensureBackgroundThread {
-            val results = NoteSearchHelper(this).search(query)
-            runOnUiThread {
-                if (generation == searchGeneration) {
-                    searchAdapter?.updateItems(results)
-                }
-            }
+        searchRunner.submit(delayMs, { isStale -> NoteSearchHelper(this).search(query, isStale = isStale) }) { results ->
+            searchAdapter?.updateItems(results)
         }
     }
 

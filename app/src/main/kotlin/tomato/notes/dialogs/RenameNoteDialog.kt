@@ -7,14 +7,13 @@ import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import tomato.notes.R
 import tomato.notes.activities.SimpleActivity
 import tomato.notes.databinding.DialogRenameNoteBinding
-import tomato.notes.extensions.config
 import tomato.notes.extensions.notesDB
 import tomato.notes.extensions.updateWidgets
 import tomato.notes.helpers.NotesHelper
 import tomato.notes.models.Note
 import java.io.File
 
-class RenameNoteDialog(val activity: SimpleActivity, val note: Note, val currentNoteText: String?, val callback: (note: Note) -> Unit) {
+class RenameNoteDialog(val activity: SimpleActivity, val note: Note, val callback: (note: Note) -> Unit) {
 
     init {
         val binding = DialogRenameNoteBinding.inflate(activity.layoutInflater)
@@ -37,29 +36,24 @@ class RenameNoteDialog(val activity: SimpleActivity, val note: Note, val current
             }
     }
 
+    // Runs on a background thread. Only the title (and the path, when the linked file is renamed too) is written,
+    // so the text and everything else stored for the note stay untouched.
     private fun newTitleConfirmed(title: String, dialog: AlertDialog) {
+        val noteId = note.id ?: return
         when {
             title.isEmpty() -> activity.toast(R.string.no_title)
             activity.notesDB.getNoteIdWithTitleCaseSensitiveInNotebook(title, note.notebookId) != null -> activity.toast(R.string.title_taken)
             else -> {
-                note.title = title
-                if (activity.config.autosaveNotes && currentNoteText != null) {
-                    note.value = currentNoteText
-                }
-
                 val path = note.path
-                if (path.isEmpty()) {
-                    activity.notesDB.insertOrUpdate(note)
+                // a content URI has no file name of ours to rename, only the note's title changes
+                if (path.isEmpty() || path.startsWith("content://")) {
+                    activity.notesDB.updateTitle(noteId, title)
                     activity.runOnUiThread {
+                        note.title = title
                         dialog.dismiss()
                         callback(note)
                     }
                 } else {
-                    if (title.isEmpty()) {
-                        activity.toast(com.simplemobiletools.commons.R.string.filename_cannot_be_empty)
-                        return
-                    }
-
                     val file = File(path)
                     val newFile = File(file.parent, title)
                     if (!newFile.name.isAValidFilename()) {
@@ -69,8 +63,13 @@ class RenameNoteDialog(val activity: SimpleActivity, val note: Note, val current
 
                     activity.renameFile(file.absolutePath, newFile.absolutePath, false) { success, useAndroid30Way ->
                         if (success) {
-                            note.path = newFile.absolutePath
-                            NotesHelper(activity).insertOrUpdateNote(note) {
+                            val newPath = newFile.absolutePath
+                            NotesHelper(activity).updateNote({
+                                updateTitle(noteId, title)
+                                updatePath(noteId, newPath)
+                            }) {
+                                note.title = title
+                                note.path = newPath
                                 dialog.dismiss()
                                 callback(note)
                             }

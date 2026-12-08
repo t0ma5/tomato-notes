@@ -30,6 +30,7 @@ import tomato.notes.helpers.DONE_CHECKLIST_ITEM_ALPHA
 import tomato.notes.interfaces.ChecklistItemsListener
 import tomato.notes.models.ChecklistItem
 import java.util.Collections
+import java.util.WeakHashMap
 
 class ChecklistAdapter(
     activity: BaseSimpleActivity,
@@ -289,7 +290,39 @@ class ChecklistAdapter(
                 false
             }
         }
+        bindMoveActions(view, holder)
     }
+
+    // The drag as TalkBack actions: one step up or down, saved like a finished drag
+    private fun bindMoveActions(view: View, holder: ViewHolder) {
+        moveActionIds.remove(view)?.forEach { ViewCompat.removeAccessibilityAction(view, it) }
+        if (readOnly || listener == null) {
+            return
+        }
+
+        val context = view.context
+        moveActionIds[view] = listOf(
+            ViewCompat.addAccessibilityAction(view, context.getString(R.string.a11y_move_up)) { _, _ -> moveByOne(holder, -1) },
+            ViewCompat.addAccessibilityAction(view, context.getString(R.string.a11y_move_down)) { _, _ -> moveByOne(holder, 1) }
+        ).filter { it != View.NO_ID }
+    }
+
+    private fun moveByOne(holder: ViewHolder, step: Int): Boolean {
+        val position = holder.bindingAdapterPosition
+        val item = items.getOrNull(position)
+        val target = items.getOrNull(position + step)
+        if (item == null || target == null || item.isSectionHeader() || target.isSectionHeader()) {
+            return false
+        }
+
+        capturedDrag = false
+        onRowMoved(position, position + step)
+        onRowClear(null)
+        return true
+    }
+
+    // TalkBack actions added to each row view on its last bind, removed before the next one
+    private val moveActionIds = WeakHashMap<View, List<Int>>()
 
     private var capturedDrag = false
 

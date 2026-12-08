@@ -62,49 +62,64 @@ class MyWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
+        // goAsync keeps the process alive until the background work is done
+        val pendingResult = goAsync()
         ensureBackgroundThread {
-            for (widgetId in appWidgetIds) {
-                // A widget without a stored row still gets drawn, showing the "deleted" state instead of stale content
-                val widget = context.widgetsDB.getWidgetWithWidgetId(widgetId) ?: getMissingWidget(context, widgetId)
-                if (widget.isNotebookWidget()) {
-                    continue
+            try {
+                for (widgetId in appWidgetIds) {
+                    // A widget without a stored row still gets drawn, showing the "deleted" state instead of stale content
+                    val widget = context.widgetsDB.getWidgetWithWidgetId(widgetId) ?: getMissingWidget(context, widgetId)
+                    if (widget.isNotebookWidget()) {
+                        continue
+                    }
+                    val views = RemoteViews(context.packageName, R.layout.widget)
+                    val note = context.notesDB.getNoteWithId(widget.noteId)?.takeUnless { it.isDeleted() }
+                    // Titles of notes in a locked notebook stay hidden on the home screen
+                    val notebook = note?.let { context.notebooksDB.getNotebookWithId(it.notebookId) }
+                    val title = if (note == null || notebook?.isLocked() == true) "" else note.title
+                    val useDynamicColors = context.useWidgetDynamicColors()
+                    views.applyWidgetBackground(widget.widgetBgColor, useDynamicColors)
+                    views.applyWidgetTextColor(R.id.widget_note_title, widget.widgetTextColor, useDynamicColors)
+                    views.setText(R.id.widget_note_title, title)
+                    views.setVisibleIf(R.id.widget_note_title, widget.widgetShowTitle)
+                    setupAppOpenIntent(context, views, android.R.id.background, widget)
+
+                    Intent(context, WidgetService::class.java).apply {
+                        putExtra(NOTE_ID, widget.noteId)
+                        putExtra(WIDGET_TEXT_COLOR, widget.widgetTextColor)
+                        data = Uri.parse(this.toUri(Intent.URI_INTENT_SCHEME))
+                        views.setRemoteAdapter(R.id.notes_widget_listview, this)
+                    }
+
+                    // Mutable, so the rows' fill-in extras are applied on Android 12+; that needs an explicit component
+                    val startActivityIntent = context.getLaunchIntent() ?: Intent(context, SplashActivity::class.java)
+                    if (startActivityIntent.component == null) {
+                        startActivityIntent.setClass(context, SplashActivity::class.java)
+                    }
+                    startActivityIntent.putExtra(OPEN_NOTE_ID, widget.noteId)
+                    val startActivityPendingIntent =
+                        PendingIntent.getActivity(context, widgetId, startActivityIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+                    views.setPendingIntentTemplate(R.id.notes_widget_listview, startActivityPendingIntent)
+
+                    appWidgetManager.updateAppWidget(widgetId, views)
+                    appWidgetManager.notifyAppWidgetViewDataChanged(widgetId, R.id.notes_widget_listview)
                 }
-                val views = RemoteViews(context.packageName, R.layout.widget)
-                val note = context.notesDB.getNoteWithId(widget.noteId)?.takeUnless { it.isDeleted() }
-                // Titles of notes in a locked notebook stay hidden on the home screen
-                val notebook = note?.let { context.notebooksDB.getNotebookWithId(it.notebookId) }
-                val title = if (note == null || notebook?.isLocked() == true) "" else note.title
-                val useDynamicColors = context.useWidgetDynamicColors()
-                views.applyWidgetBackground(widget.widgetBgColor, useDynamicColors)
-                views.applyWidgetTextColor(R.id.widget_note_title, widget.widgetTextColor, useDynamicColors)
-                views.setText(R.id.widget_note_title, title)
-                views.setVisibleIf(R.id.widget_note_title, widget.widgetShowTitle)
-                setupAppOpenIntent(context, views, android.R.id.background, widget)
-
-                Intent(context, WidgetService::class.java).apply {
-                    putExtra(NOTE_ID, widget.noteId)
-                    putExtra(WIDGET_TEXT_COLOR, widget.widgetTextColor)
-                    data = Uri.parse(this.toUri(Intent.URI_INTENT_SCHEME))
-                    views.setRemoteAdapter(R.id.notes_widget_listview, this)
-                }
-
-                val startActivityIntent = context.getLaunchIntent() ?: Intent(context, SplashActivity::class.java)
-                startActivityIntent.putExtra(OPEN_NOTE_ID, widget.noteId)
-                val startActivityPendingIntent =
-                    PendingIntent.getActivity(context, widgetId, startActivityIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                views.setPendingIntentTemplate(R.id.notes_widget_listview, startActivityPendingIntent)
-
-                appWidgetManager.updateAppWidget(widgetId, views)
-                appWidgetManager.notifyAppWidgetViewDataChanged(widgetId, R.id.notes_widget_listview)
+            } finally {
+                pendingResult?.finish()
             }
         }
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
+        val pendingResult = goAsync()
         ensureBackgroundThread {
-            appWidgetIds.forEach {
-                context.widgetsDB.deleteWidgetId(it)
+            try {
+                appWidgetIds.forEach {
+                    context.widgetsDB.deleteWidgetId(it)
+                }
+            } finally {
+                pendingResult?.finish()
             }
         }
     }

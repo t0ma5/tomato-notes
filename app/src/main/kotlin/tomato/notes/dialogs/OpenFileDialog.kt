@@ -5,12 +5,17 @@ import com.simplemobiletools.commons.extensions.getAlertDialogBuilder
 import com.simplemobiletools.commons.extensions.getFilenameFromPath
 import com.simplemobiletools.commons.extensions.humanizePath
 import com.simplemobiletools.commons.extensions.setupDialogStuff
+import com.simplemobiletools.commons.extensions.showErrorToast
+import com.simplemobiletools.commons.extensions.toast
 import com.simplemobiletools.commons.helpers.PROTECTION_NONE
+import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import tomato.notes.R
 import tomato.notes.activities.SimpleActivity
 import tomato.notes.databinding.DialogOpenFileBinding
 import tomato.notes.models.Note
+import tomato.notes.models.NoteFileTooLargeException
 import tomato.notes.models.NoteType
+import tomato.notes.models.readNoteText
 import java.io.File
 
 class OpenFileDialog(val activity: SimpleActivity, val path: String, val callback: (note: Note) -> Unit) : AlertDialog.Builder(activity) {
@@ -29,19 +34,39 @@ class OpenFileDialog(val activity: SimpleActivity, val path: String, val callbac
                     dialog = alertDialog
                     alertDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val updateFileOnEdit = binding.openFileType.checkedRadioButtonId == binding.openFileUpdateFile.id
-                        val storePath = if (updateFileOnEdit) path else ""
-                        val storeContent = if (updateFileOnEdit) "" else File(path).readText()
-
                         if (updateFileOnEdit) {
-                            activity.handleSAFDialog(path) {
-                                saveNote(storeContent, storePath)
+                            activity.handleSAFDialog(path) { granted ->
+                                if (granted) {
+                                    saveNote("", path)
+                                }
                             }
                         } else {
-                            saveNote(storeContent, storePath)
+                            readFileThenSave()
                         }
                     }
                 }
             }
+    }
+
+    // The file is read off the main thread, with the same size limit as everything that comes from outside the app
+    private fun readFileThenSave() {
+        ensureBackgroundThread {
+            val content = try {
+                File(path).readNoteText()
+            } catch (e: NoteFileTooLargeException) {
+                activity.toast(R.string.file_too_large)
+                return@ensureBackgroundThread
+            } catch (e: Exception) {
+                activity.showErrorToast(e)
+                return@ensureBackgroundThread
+            }
+
+            activity.runOnUiThread {
+                if (!activity.isFinishing && !activity.isDestroyed) {
+                    saveNote(content, "")
+                }
+            }
+        }
     }
 
     private fun saveNote(storeContent: String, storePath: String) {

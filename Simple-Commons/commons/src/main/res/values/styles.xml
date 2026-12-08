@@ -412,6 +412,7 @@
 
     <style name="SettingsSectionLabelStyle" parent="@style/MaterialSectionLabelStyle">
         <item name="android:layout_marginStart">@dimen/settings_label_start_margin</item>
+        <item name="android:accessibilityHeading" tools:targetApi="p">true</item>
     </style>
 
     <style name="MaterialSectionLabelStyle">

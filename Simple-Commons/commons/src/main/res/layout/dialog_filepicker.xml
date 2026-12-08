@@ -98,6 +98,7 @@
             android:layout_height="@dimen/fab_size"
             android:layout_marginEnd="@dimen/activity_margin"
             android:layout_marginBottom="@dimen/activity_margin"
+            android:contentDescription="@string/favorites"
             android:src="@drawable/ic_star_vector" />
 
         <com.simplemobiletools.commons.views.MyFloatingActionButton
@@ -106,6 +107,7 @@
             android:layout_height="@dimen/fab_size"
             android:layout_marginEnd="@dimen/activity_margin"
             android:layout_marginBottom="@dimen/activity_margin"
+            android:contentDescription="@string/temporarily_show_hidden"
             android:src="@drawable/ic_unhide_vector" />
 
     </LinearLayout>
@@ -116,6 +118,7 @@
         android:layout_height="@dimen/fab_size"
         android:layout_gravity="bottom|end"
         android:layout_margin="@dimen/activity_margin"
+        android:contentDescription="@string/create_new_folder"
         android:src="@drawable/ic_plus_vector"
         android:visibility="gone" />
 

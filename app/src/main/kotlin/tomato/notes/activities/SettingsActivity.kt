@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.Menu
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.text.TextUtilsCompat
 import androidx.core.view.ViewCompat
@@ -28,6 +29,8 @@ import tomato.notes.models.BackupSettings
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.joda.time.LocalDate
+import java.io.ByteArrayOutputStream
+import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
 import kotlin.system.exitProcess
@@ -89,7 +92,7 @@ class SettingsActivity : SimpleActivity() {
             binding.settingsRecycleBinLabel,
             binding.settingsBackupsLabel,
         ).forEach {
-            it.setTextColor(getProperPrimaryColor())
+            it.setTextColor(getPrimaryTextColor())
         }
     }
 
@@ -108,12 +111,16 @@ class SettingsActivity : SimpleActivity() {
     private val saveDocument = registerForActivityResult(ActivityResultContracts.CreateDocument(notesFileType)) { uri ->
         if (uri != null) {
             toast(com.simplemobiletools.commons.R.string.exporting)
-            NotesHelper(this).getNotes { notes ->
-                requestUnlockNotes(notes) { unlockedNotes ->
-                    val notLockedNotes = notes.filterNot { it.isLocked() }
-                    val notesToExport = unlockedNotes + notLockedNotes
-                    exportNotes(notesToExport, uri, pendingExportPassword)
-                    pendingExportPassword = null
+            NotesHelper(this).getNotes { allNotes ->
+                // Locked notebooks first, then the per-note locks of what is left
+                unlockNotebooksForExport(allNotes) { notes ->
+                    val skippedNotes = allNotes.size - notes.size
+                    requestUnlockNotes(notes) { unlockedNotes ->
+                        val notLockedNotes = notes.filterNot { it.isLocked() }
+                        val notesToExport = unlockedNotes + notLockedNotes
+                        exportNotes(notesToExport, uri, pendingExportPassword, skippedNotes)
+                        pendingExportPassword = null
+                    }
                 }
             }
         } else {
@@ -122,6 +129,55 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private var pendingExportPassword: String? = null
+
+    // Asks for the lock of every locked notebook that has notes, even when it was already unlocked in this session.
+    // The callback gets the notes without those of notebooks the user did not unlock.
+    private fun unlockNotebooksForExport(notes: List<Note>, callback: (allowedNotes: List<Note>) -> Unit) {
+        ensureBackgroundThread {
+            val usedNotebookIds = notes.map { it.notebookId }.toSet()
+            // A note restored from the recycle bin can sit in a notebook that is still in the bin
+            val lockedNotebooks = (notebooksDB.getNotebooks() + notebooksDB.getDeletedNotebooks())
+                .filter { notebook ->
+                    val notebookId = notebook.id
+                    notebook.isLocked() && notebookId != null && notebookId in usedNotebookIds
+                }
+            runOnUiThread {
+                val deniedNotebookIds = HashSet<Long>()
+                unlockNextNotebookForExport(lockedNotebooks, 0, deniedNotebookIds) {
+                    callback(notes.filterNot { it.notebookId in deniedNotebookIds })
+                }
+            }
+        }
+    }
+
+    private fun unlockNextNotebookForExport(notebooks: List<Notebook>, index: Int, deniedNotebookIds: MutableSet<Long>, onDone: () -> Unit) {
+        if (isDestroyed || isFinishing) {
+            return
+        }
+
+        val notebook = notebooks.getOrNull(index)
+        if (notebook == null) {
+            onDone()
+            return
+        }
+
+        // Only the first answer of a prompt counts
+        var isAnswered = false
+        val next: (Boolean) -> Unit = { isUnlocked ->
+            if (!isAnswered) {
+                isAnswered = true
+                if (!isUnlocked) {
+                    notebook.id?.let { deniedNotebookIds.add(it) }
+                }
+                unlockNextNotebookForExport(notebooks, index + 1, deniedNotebookIds, onDone)
+            }
+        }
+
+        toast(getString(R.string.unlock_notebook_to_export, notebook.title))
+        unlockNotebookIfNeeded(notebook, force = true, onCancel = { next(false) }) {
+            next(true)
+        }
+    }
 
     private fun setupCustomizeColors() {
         // Material You follows the wallpaper only on Android 12+, so only hint at it there
@@ -249,7 +305,8 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
-    private fun getFontSizePercentText(fontSizePercentage: Int): String = "$fontSizePercentage%"
+    // The percent sign and its place follow the locale
+    private fun getFontSizePercentText(fontSizePercentage: Int): String = NumberFormat.getPercentInstance().format(fontSizePercentage / 100.0)
 
     private fun setupNotebookColumns() {
         binding.settingsNotebookColumns.text = config.notebookColumns.toString()
@@ -363,9 +420,11 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
-    private fun exportNotes(notes: List<Note>, uri: Uri, password: String?) {
+    // skippedNotes: notes left out because their locked notebook was not unlocked
+    private fun exportNotes(notes: List<Note>, uri: Uri, password: String?, skippedNotes: Int = 0) {
         if (notes.isEmpty()) {
             toast(com.simplemobiletools.commons.R.string.no_entries_for_exporting)
+            showSkippedNotesToast(skippedNotes)
         } else {
             ensureBackgroundThread {
                 // exportNotes closes the stream and runs the slow PBKDF2 key derivation here, off the main thread
@@ -380,6 +439,7 @@ class SettingsActivity : SimpleActivity() {
                 runOnUiThread {
                     if (result == ExportResult.EXPORT_OK) {
                         toast(com.simplemobiletools.commons.R.string.exporting_successful)
+                        showSkippedNotesToast(skippedNotes)
                     } else {
                         toast(com.simplemobiletools.commons.R.string.exporting_failed)
                     }
@@ -388,11 +448,41 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
+    private fun showSkippedNotesToast(skippedNotes: Int) {
+        if (skippedNotes > 0) {
+            toast(resources.getQuantityString(R.plurals.export_skipped_locked_notebook_notes, skippedNotes, skippedNotes), Toast.LENGTH_LONG)
+        }
+    }
+
+    // Returns null when the file is larger than maxBytes. The size is counted while reading, a provider can lie about it
+    private fun readTextWithLimit(uri: Uri, maxBytes: Int): String? {
+        return contentResolver.openInputStream(uri)!!.use { inputStream ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val read = inputStream.read(buffer)
+                if (read == -1) {
+                    break
+                }
+
+                total += read
+                if (total > maxBytes) {
+                    return null
+                }
+                output.write(buffer, 0, read)
+            }
+            String(output.toByteArray(), Charsets.UTF_8)
+        }
+    }
+
     private fun importNotes(uri: Uri) {
         ensureBackgroundThread {
             try {
-                val fileContent = contentResolver.openInputStream(uri)!!.use { inputStream ->
-                    inputStream.bufferedReader().readText()
+                val fileContent = readTextWithLimit(uri, MAX_BACKUP_IMPORT_BYTES)
+                if (fileContent == null) {
+                    toast(R.string.backup_file_too_large, Toast.LENGTH_LONG)
+                    return@ensureBackgroundThread
                 }
 
                 when {
@@ -400,7 +490,7 @@ class SettingsActivity : SimpleActivity() {
                         if (isDestroyed || isFinishing) {
                             return@runOnUiThread
                         }
-                        BackupPasswordDialog(this, confirm = false, titleRes = R.string.import_notes) { password ->
+                        BackupPasswordDialog(this, confirm = false, titleRes = R.string.import_encrypted_backup) { password ->
                             // PBKDF2 is slow, decrypt off the main thread
                             ensureBackgroundThread {
                                 val jsonString = NotesEncryptionHelper.decrypt(fileContent, password)
@@ -524,9 +614,23 @@ class SettingsActivity : SimpleActivity() {
                 onSuccess = {
                     scheduleNextAutomaticBackup()
                     binding.settingsAutomaticBackupsFolder.text = humanizePath(config.autoBackupFolder)
+                    updateAutomaticBackupsStatus()
                 }
             )
         }
+    }
+
+    // Automatic backups that were on before backups became encrypted have no password yet
+    private fun askForBackupPassword() {
+        ManageAutoBackupsDialog(
+            activity = this,
+            onSuccess = {
+                scheduleNextAutomaticBackup()
+                binding.settingsAutomaticBackupsFolder.text = humanizePath(config.autoBackupFolder)
+                updateAutomaticBackupsStatus()
+                runBackupNow()
+            }
+        )
     }
 
     private fun enableOrDisableAutomaticBackups(enable: Boolean) {
@@ -541,6 +645,11 @@ class SettingsActivity : SimpleActivity() {
     // The toast from backupNotes reports success or failure, the status line only changes after a written file
     private fun runBackupNow() {
         if (isBackupRunning) {
+            return
+        }
+
+        if (isAutoBackupPasswordNeeded()) {
+            askForBackupPassword()
             return
         }
 
@@ -573,13 +682,25 @@ class SettingsActivity : SimpleActivity() {
 
         val lastBackupTime = config.lastAutoBackupTime
         val isMissed = isPreviousAutoBackupMissed()
+        // No password, no backup: automatic backups are never written as plain text
+        val isPasswordNeeded = isAutoBackupPasswordNeeded()
         binding.settingsAutomaticBackupsLast.text = when {
+            isPasswordNeeded -> getString(R.string.backup_password_needed)
             lastBackupTime == 0L -> getString(R.string.no_backup_yet)
             isMissed -> getString(R.string.last_backup_missed, formatAutoBackupTime(lastBackupTime))
             else -> getString(R.string.last_backup, formatAutoBackupTime(lastBackupTime))
         }
 
-        val lastBackupColor = if (isMissed) {
+        binding.settingsAutomaticBackupsStatusHolder.apply {
+            if (isPasswordNeeded) {
+                setOnClickListener { askForBackupPassword() }
+            } else {
+                setOnClickListener(null)
+            }
+            isClickable = isPasswordNeeded
+        }
+
+        val lastBackupColor = if (isMissed || isPasswordNeeded) {
             resources.getColor(com.simplemobiletools.commons.R.color.md_red_700, theme)
         } else {
             getProperTextColor()
@@ -601,7 +722,7 @@ class SettingsActivity : SimpleActivity() {
 
         // Same calendar setup as commons formatDate, so the time reads the same as other dates in the app
         val calendar = Calendar.getInstance(Locale.ENGLISH).apply { timeInMillis = millis }
-        return "$dayLabel ${DateFormat.format(getTimeFormat(), calendar)}"
+        return getString(R.string.backup_day_and_time, dayLabel, DateFormat.format(getTimeFormat(), calendar))
     }
 
     private fun setupUseRecycleBin() {

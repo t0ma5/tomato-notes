@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
 import com.simplemobiletools.commons.R
 import com.simplemobiletools.commons.databinding.ActivityCustomizationBinding
 import com.simplemobiletools.commons.dialogs.*
@@ -50,6 +51,7 @@ class CustomizationActivity : BaseSimpleActivity() {
         isMaterialActivity = true
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
+        onBackPressedDispatcher.addCallback(this, backPressedCallback)
 
         setupOptionsMenu()
         refreshMenuItems()
@@ -135,11 +137,16 @@ class CustomizationActivity : BaseSimpleActivity() {
         }
     }
 
-    override fun onBackPressed() {
-        if (hasUnsavedChanges && System.currentTimeMillis() - lastSavePromptTS > SAVE_DISCARD_PROMPT_INTERVAL) {
-            promptSaveDiscard()
-        } else {
-            super.onBackPressed()
+    // An OnBackPressedCallback instead of onBackPressed(), which isn't called with predictive back
+    private val backPressedCallback = object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            if (hasUnsavedChanges && System.currentTimeMillis() - lastSavePromptTS > SAVE_DISCARD_PROMPT_INTERVAL) {
+                promptSaveDiscard()
+            } else {
+                isEnabled = false
+                onBackPressedDispatcher.onBackPressed()
+                isEnabled = true
+            }
         }
     }
 

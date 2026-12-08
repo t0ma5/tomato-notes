@@ -11,8 +11,10 @@ import tomato.notes.extensions.config
 import tomato.notes.extensions.notesDB
 import tomato.notes.extensions.parseChecklistItems
 import tomato.notes.helpers.NotesHelper
+import tomato.notes.models.MAX_NOTE_FILE_BYTES
 import tomato.notes.models.Note
 import tomato.notes.models.NoteType
+import tomato.notes.models.readNoteText
 import java.io.File
 
 class ImportFolderDialog(val activity: SimpleActivity, val path: String, val callback: () -> Unit) : AlertDialog.Builder(activity) {
@@ -31,8 +33,19 @@ class ImportFolderDialog(val activity: SimpleActivity, val path: String, val cal
                     dialog = alertDialog
                     alertDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val updateFilesOnEdit = binding.openFileType.checkedRadioButtonId == R.id.open_file_update_file
-                        ensureBackgroundThread {
-                            saveFolder(updateFilesOnEdit)
+                        if (updateFilesOnEdit) {
+                            // asked once for the folder, before any note is linked to a file in it
+                            activity.handleSAFDialog(path) { granted ->
+                                if (granted) {
+                                    ensureBackgroundThread {
+                                        saveFolder(true)
+                                    }
+                                }
+                            }
+                        } else {
+                            ensureBackgroundThread {
+                                saveFolder(false)
+                            }
                         }
                     }
                 }
@@ -41,35 +54,40 @@ class ImportFolderDialog(val activity: SimpleActivity, val path: String, val cal
 
     private fun saveFolder(updateFilesOnEdit: Boolean) {
         val folder = File(path)
+        var failedFiles = 0
         folder.listFiles { file ->
             val filename = file.path.getFilenameFromPath()
             when {
                 file.isDirectory -> false
                 filename.isMediaFile() -> false
-                file.length() > 1000 * 1000 -> false
+                file.length() > MAX_NOTE_FILE_BYTES -> false
                 activity.notesDB.getNoteIdWithTitleInNotebook(filename, activity.config.currentNotebookId) != null -> false
                 else -> true
             }
         }?.forEach {
+            // one unreadable file must not stop the rest of the folder
+            val fileText = try {
+                it.readNoteText()
+            } catch (e: Exception) {
+                failedFiles++
+                return@forEach
+            }
+
             val storePath = if (updateFilesOnEdit) it.absolutePath else ""
             val title = it.absolutePath.getFilenameFromPath()
-            val value = if (updateFilesOnEdit) "" else it.readText()
-            val fileText = it.readText().trim()
-            val checklistItems = fileText.parseChecklistItems()
-            if (checklistItems != null) {
-                saveNote(title.substringBeforeLast('.'), fileText, NoteType.TYPE_CHECKLIST, "")
+            val value = if (updateFilesOnEdit) "" else fileText
+            val trimmedText = fileText.trim()
+            if (trimmedText.parseChecklistItems() != null) {
+                saveNote(title.substringBeforeLast('.'), trimmedText, NoteType.TYPE_CHECKLIST, "")
             } else {
-                if (updateFilesOnEdit) {
-                    activity.handleSAFDialog(path) {
-                        saveNote(title, value, NoteType.TYPE_TEXT, storePath)
-                    }
-                } else {
-                    saveNote(title, value, NoteType.TYPE_TEXT, storePath)
-                }
+                saveNote(title, value, NoteType.TYPE_TEXT, storePath)
             }
         }
 
         activity.runOnUiThread {
+            if (failedFiles > 0) {
+                activity.toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
+            }
             callback()
             dialog?.dismiss()
         }

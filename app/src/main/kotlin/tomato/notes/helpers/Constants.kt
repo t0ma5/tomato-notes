@@ -7,7 +7,8 @@ const val NOTE_ID = "note_id"
 const val OPEN_NOTE_ID = "open_note_id"
 const val NOTEBOOK_ID = "notebook_id"
 const val OPEN_NEW_NOTE_DIALOG = "open_new_note_dialog"
-const val DONE_CHECKLIST_ITEM_ALPHA = 0.55f
+// 0.7: done items are still read and un-ticked, so they need normal text contrast (5.25:1 on white, 8.74:1 on #121212)
+const val DONE_CHECKLIST_ITEM_ALPHA = 0.7f
 const val CUSTOMIZED_WIDGET_ID = "customized_widget_id"
 const val CUSTOMIZED_WIDGET_KEY_ID = "customized_widget_key_id"
 const val CUSTOMIZED_WIDGET_NOTE_ID = "customized_widget_note_id"
@@ -56,6 +57,11 @@ const val RECYCLE_BIN_RETENTION_MS = 30L * 24 * 60 * 60 * 1000
 // auto backups
 const val AUTOMATIC_BACKUP_REQUEST_CODE = 10001
 const val AUTO_BACKUP_INTERVAL_IN_DAYS = 1
+const val AUTO_BACKUP_PASSWORD = "auto_backup_password"
+const val AUTO_BACKUP_PASSWORD_NEEDED = "auto_backup_password_needed"
+
+// Backup files are read whole into memory on import, larger files are refused
+const val MAX_BACKUP_IMPORT_BYTES = 10 * 1024 * 1024
 
 // 6 am is the hardcoded automatic backup time, intervals shorter than 1 day are not yet supported.
 fun getNextAutoBackupTime(): DateTime {

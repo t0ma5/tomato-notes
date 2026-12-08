@@ -474,7 +474,9 @@ fun Context.getUriMimeType(path: String, newUri: Uri): String {
     return mimeType
 }
 
-fun Context.isThankYouInstalled() = isPackageInstalled("com.simplemobiletools.thankyou")
+// Always false: any app can use the thankyou package name and push colors through the shared-theme provider.
+// Tomato Notes opens CustomizationActivity directly and never calls the isOrWasThankYouInstalled feature gates.
+fun Context.isThankYouInstalled() = false
 
 fun Context.isOrWasThankYouInstalled(): Boolean {
     return when {
