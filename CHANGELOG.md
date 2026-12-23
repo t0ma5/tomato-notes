@@ -9,7 +9,11 @@ Version 1.4 *(2026-12-24)*
  * Notes of a locked notebook are no longer locked; lock them one by one
  * Backups made by 1.3 and older can't be imported
  * Copy text in the note menu copies the whole note as plain text
- * Dropdown menus are as wide as their longest line
+ * Dropdown menus are as wide as their longest line and open below the top bar
+ * The note menu is grouped, with Delete last; New note and Open note moved into it from the top bar
+ * Bigger Restore and Delete permanently buttons in the recycle bin
+ * The last note in the list scrolls clear of the add button
+ * Dialogs and section headings follow Material 3
  * "Markdown preview" is now "Markdown view"
 
 Version 1.3 *(2026-12-09)*
