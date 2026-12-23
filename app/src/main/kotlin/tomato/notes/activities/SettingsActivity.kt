@@ -147,7 +147,9 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsLanguage.text = Locale.getDefault().displayLanguage
         binding.settingsLanguageHolder.beVisibleIf(isTiramisuPlus())
         binding.settingsLanguageHolder.setOnClickListener {
-            launchChangeAppLanguageIntent()
+            if (isTiramisuPlus()) {
+                launchChangeAppLanguageIntent()
+            }
         }
     }
 

@@ -44,7 +44,7 @@ class ExportFileDialog(val activity: SimpleActivity, val note: Note, val callbac
 
                         val fullFilename = if (extension.isEmpty()) filename else "$filename.$extension"
                         if (!fullFilename.isAValidFilename()) {
-                            activity.toast(String.format(activity.getString(com.simplemobiletools.commons.R.string.filename_invalid_characters_placeholder, fullFilename)))
+                            activity.toast(activity.getString(com.simplemobiletools.commons.R.string.filename_invalid_characters_placeholder, fullFilename))
                             return@setOnClickListener
                         }
 

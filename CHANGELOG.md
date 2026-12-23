@@ -1,6 +1,12 @@
 Changelog
 ==========
 
+Unreleased
+----------------------------
+
+ * Fixed a crash on Android 14 and older when moving checklist items to the top
+ * Fixed a crash when exporting a note under a filename with % and a forbidden character
+
 Version 1.4 *(2026-12-24)*
 ----------------------------
 

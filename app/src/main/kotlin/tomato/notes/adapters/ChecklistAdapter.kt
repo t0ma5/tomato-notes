@@ -192,7 +192,8 @@ class ChecklistAdapter(
         listener?.captureHistory()
         activity.config.saveChecklistSorting(noteId, SORT_BY_CUSTOM)
         val movedPositions = mutableListOf<Int>()
-        selectedKeys.reversed().forEach { checklistId ->
+        // toList() first: LinkedHashSet has its own reversed(), which exists only from Android 15 on
+        selectedKeys.toList().asReversed().forEach { checklistId ->
             val position = items.indexOfFirst { it.id == checklistId }
             if (position == -1 || items[position].isSectionHeader()) {
                 return@forEach
