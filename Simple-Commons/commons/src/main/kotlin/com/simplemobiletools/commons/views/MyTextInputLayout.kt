@@ -8,6 +8,7 @@ import com.simplemobiletools.commons.extensions.adjustAlpha
 import com.simplemobiletools.commons.extensions.value
 import com.simplemobiletools.commons.helpers.HIGHER_ALPHA
 import com.simplemobiletools.commons.helpers.MEDIUM_ALPHA
+import com.simplemobiletools.commons.helpers.logIgnored
 
 class MyTextInputLayout : TextInputLayout {
     constructor(context: Context) : super(context)
@@ -43,6 +44,7 @@ class MyTextInputLayout : TextInputLayout {
             setBoxStrokeColorStateList(boxColorState)
             setHelperTextColor(ColorStateList.valueOf(textColor))
         } catch (e: Exception) {
+            logIgnored(e)
         }
     }
 }

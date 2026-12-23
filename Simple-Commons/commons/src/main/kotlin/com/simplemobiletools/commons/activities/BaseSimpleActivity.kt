@@ -324,6 +324,7 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
             try {
                 menu.getItem(i)?.icon?.setTint(contrastColor)
             } catch (ignored: Exception) {
+                logIgnored(ignored)
             }
         }
     }
@@ -415,6 +416,7 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
             try {
                 menu.getItem(i)?.icon?.setTint(color)
             } catch (ignored: Exception) {
+                logIgnored(ignored)
             }
         }
     }

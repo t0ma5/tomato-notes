@@ -65,6 +65,7 @@ fun Context.getSDCardPath(): String {
                 }
             }
         } catch (e: Exception) {
+            logIgnored(e)
         }
     }
 
@@ -102,6 +103,7 @@ fun Context.getStorageDirectories(): Array<String> {
             Integer.valueOf(lastFolder)
             isDigit = true
         } catch (ignored: NumberFormatException) {
+            logIgnored(ignored)
         }
 
         val rawUserId = if (isDigit) lastFolder else ""
@@ -427,6 +429,7 @@ fun Context.rescanAndDeletePath(path: String, callback: () -> Unit) {
         try {
             applicationContext.contentResolver.delete(uri, null, null)
         } catch (e: Exception) {
+            logIgnored(e)
         }
         callback()
     }
@@ -446,6 +449,7 @@ fun Context.updateInMediaStore(oldPath: String, newPath: String) {
         try {
             contentResolver.update(uri, values, selection, selectionArgs)
         } catch (ignored: Exception) {
+            logIgnored(ignored)
         }
     }
 }
@@ -462,6 +466,7 @@ fun Context.updateLastModified(path: String, lastModified: Long) {
     try {
         contentResolver.update(uri, values, selection, selectionArgs)
     } catch (ignored: Exception) {
+        logIgnored(ignored)
     }
 }
 
@@ -903,11 +908,13 @@ fun Context.getFolderLastModifieds(folder: String): HashMap<String, Long> {
                             lastModifieds["$folder/$name"] = lastModified
                         }
                     } catch (e: Exception) {
+                        logIgnored(e)
                     }
                 } while (cursor.moveToNext())
             }
         }
     } catch (e: Exception) {
+        logIgnored(e)
     }
 
     return lastModifieds
@@ -971,9 +978,11 @@ fun getMediaStoreIds(context: Context): HashMap<String, Long> {
                     ids[path] = id
                 }
             } catch (e: Exception) {
+                logIgnored(e)
             }
         }
     } catch (e: Exception) {
+        logIgnored(e)
     }
 
     return ids

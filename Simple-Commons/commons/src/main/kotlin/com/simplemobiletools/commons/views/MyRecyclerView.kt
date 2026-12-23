@@ -8,6 +8,7 @@ import android.view.ScaleGestureDetector
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.simplemobiletools.commons.R
+import com.simplemobiletools.commons.helpers.logIgnored
 import com.simplemobiletools.commons.interfaces.RecyclerScrollCallback
 
 // drag selection is based on https://github.com/afollestad/drag-select-recyclerview
@@ -114,6 +115,7 @@ open class MyRecyclerView : RecyclerView {
             try {
                 super.dispatchTouchEvent(ev)
             } catch (ignored: Exception) {
+                logIgnored(ignored)
             }
         }
 

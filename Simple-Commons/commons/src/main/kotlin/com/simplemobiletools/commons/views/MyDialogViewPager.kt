@@ -5,6 +5,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import androidx.viewpager.widget.ViewPager
+import com.simplemobiletools.commons.helpers.logIgnored
 
 class MyDialogViewPager : ViewPager {
     var allowSwiping = true
@@ -23,6 +24,7 @@ class MyDialogViewPager : ViewPager {
         try {
             return super.onTouchEvent(ev)
         } catch (ignored: Exception) {
+            logIgnored(ignored)
         }
 
         return false

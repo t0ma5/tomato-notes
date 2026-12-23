@@ -132,6 +132,7 @@ fun Context.getSharedThemeSync(cursorLoader: CursorLoader): SharedTheme? {
                 val lastUpdatedTS = cursor.getIntValue(MyContentProvider.COL_LAST_UPDATED_TS)
                 return SharedTheme(textColor, backgroundColor, primaryColor, appIconColor, lastUpdatedTS, accentColor)
             } catch (e: Exception) {
+                logIgnored(e)
             }
         }
     }
@@ -162,6 +163,7 @@ fun Context.toggleAppIconColor(appId: String, colorIndex: Int, color: Int, enabl
             baseConfig.lastIconColor = color
         }
     } catch (e: Exception) {
+        logIgnored(e)
     }
 }
 

@@ -40,12 +40,8 @@ import androidx.core.os.bundleOf
 import androidx.exifinterface.media.ExifInterface
 import androidx.loader.content.CursorLoader
 import com.github.ajalt.reprint.core.Reprint
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.simplemobiletools.commons.R
 import com.simplemobiletools.commons.helpers.*
-import com.simplemobiletools.commons.models.AlarmSound
-import com.simplemobiletools.commons.models.BlockedNumber
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
@@ -70,6 +66,7 @@ fun Context.toast(msg: String, length: Int = Toast.LENGTH_SHORT) {
             }
         }
     } catch (e: Exception) {
+        logIgnored(e)
     }
 }
 
@@ -115,6 +112,7 @@ fun Context.getLatestMediaId(uri: Uri = Files.getContentUri("external")): Long {
             }
         }
     } catch (ignored: Exception) {
+        logIgnored(ignored)
     }
     return 0
 }
@@ -150,6 +148,7 @@ fun Context.getLatestMediaByDateId(uri: Uri = Files.getContentUri("external")): 
             }
         }
     } catch (ignored: Exception) {
+        logIgnored(ignored)
     }
     return 0
 }
@@ -210,6 +209,7 @@ fun Context.getDataColumn(uri: Uri, selection: String? = null, selectionArgs: Ar
             }
         }
     } catch (e: Exception) {
+        logIgnored(e)
     }
     return null
 }
@@ -301,6 +301,7 @@ fun Context.getMediaContent(path: String, uri: Uri): Uri? {
             }
         }
     } catch (e: Exception) {
+        logIgnored(e)
     }
     return null
 }
@@ -368,6 +369,7 @@ fun Context.getMimeTypeFromUri(uri: Uri): String {
         try {
             mimetype = contentResolver.getType(uri) ?: ""
         } catch (e: IllegalStateException) {
+            logIgnored(e)
         }
     }
     return mimetype
@@ -422,6 +424,7 @@ fun Context.getFilenameFromContentUri(uri: Uri): String? {
             }
         }
     } catch (e: Exception) {
+        logIgnored(e)
     }
     return null
 }
@@ -436,20 +439,12 @@ fun Context.getSizeFromContentUri(uri: Uri): Long {
             }
         }
     } catch (e: Exception) {
+        logIgnored(e)
     }
     return 0L
 }
 
 fun Context.getMyContentProviderCursorLoader() = CursorLoader(this, MyContentProvider.MY_CONTENT_URI, null, null, null, null)
-
-fun Context.getMyContactsCursor(favoritesOnly: Boolean, withPhoneNumbersOnly: Boolean) = try {
-    val getFavoritesOnly = if (favoritesOnly) "1" else "0"
-    val getWithPhoneNumbersOnly = if (withPhoneNumbersOnly) "1" else "0"
-    val args = arrayOf(getFavoritesOnly, getWithPhoneNumbersOnly)
-    CursorLoader(this, MyContactsContentProvider.CONTACTS_CONTENT_URI, null, null, args, null).loadInBackground()
-} catch (e: Exception) {
-    null
-}
 
 fun Context.getCurrentFormattedDateTime(): String {
     val simpleDateFormat = SimpleDateFormat("yyyy_MM_dd_HH_mm_ss", Locale.getDefault())
@@ -633,38 +628,13 @@ fun Context.getDefaultAlarmTitle(type: Int): String {
     }
 }
 
-fun Context.getDefaultAlarmSound(type: Int) = AlarmSound(0, getDefaultAlarmTitle(type), RingtoneManager.getDefaultUri(type).toString())
-
 fun Context.grantReadUriPermission(uriString: String) {
     try {
         // ensure custom reminder sounds play well
         grantUriPermission("com.android.systemui", Uri.parse(uriString), Intent.FLAG_GRANT_READ_URI_PERMISSION)
     } catch (ignored: Exception) {
+        logIgnored(ignored)
     }
-}
-
-fun Context.storeNewYourAlarmSound(resultData: Intent): AlarmSound {
-    val uri = resultData.data
-    var filename = getFilenameFromUri(uri!!)
-    if (filename.isEmpty()) {
-        filename = getString(R.string.alarm)
-    }
-
-    val token = object : TypeToken<ArrayList<AlarmSound>>() {}.type
-    val yourAlarmSounds = Gson().fromJson<ArrayList<AlarmSound>>(baseConfig.yourAlarmSounds, token)
-        ?: ArrayList()
-    val newAlarmSoundId = (yourAlarmSounds.maxByOrNull { it.id }?.id ?: YOUR_ALARM_SOUNDS_MIN_ID) + 1
-    val newAlarmSound = AlarmSound(newAlarmSoundId, filename, uri.toString())
-    if (yourAlarmSounds.firstOrNull { it.uri == uri.toString() } == null) {
-        yourAlarmSounds.add(newAlarmSound)
-    }
-
-    baseConfig.yourAlarmSounds = Gson().toJson(yourAlarmSounds)
-
-    val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-    contentResolver.takePersistableUriPermission(uri, takeFlags)
-
-    return newAlarmSound
 }
 
 @RequiresApi(Build.VERSION_CODES.N)
@@ -754,6 +724,7 @@ fun Context.getVideoResolution(path: String): Point? {
             val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)!!.toInt()
             point = Point(width, height)
         } catch (ignored: Exception) {
+            logIgnored(ignored)
         }
     }
 
@@ -777,6 +748,7 @@ fun Context.getDuration(path: String): Int? {
             }
         }
     } catch (ignored: Exception) {
+        logIgnored(ignored)
     }
 
     return try {
@@ -805,6 +777,7 @@ fun Context.getTitle(path: String): String? {
             }
         }
     } catch (ignored: Exception) {
+        logIgnored(ignored)
     }
 
     return try {
@@ -833,6 +806,7 @@ fun Context.getArtist(path: String): String? {
             }
         }
     } catch (ignored: Exception) {
+        logIgnored(ignored)
     }
 
     return try {
@@ -861,6 +835,7 @@ fun Context.getAlbum(path: String): String? {
             }
         }
     } catch (ignored: Exception) {
+        logIgnored(ignored)
     }
 
     return try {
@@ -889,6 +864,7 @@ fun Context.getMediaStoreLastModified(path: String): Long {
             }
         }
     } catch (ignored: Exception) {
+        logIgnored(ignored)
     }
     return 0
 }
@@ -998,83 +974,6 @@ fun Context.isDefaultDialer(): Boolean {
     }
 }
 
-fun Context.getContactsHasMap(withComparableNumbers: Boolean = false, callback: (HashMap<String, String>) -> Unit) {
-    ContactsHelper(this).getContacts(showOnlyContactsWithNumbers = true) { contactList ->
-        val privateContacts: HashMap<String, String> = HashMap()
-        for (contact in contactList) {
-            for (phoneNumber in contact.phoneNumbers) {
-                var number = PhoneNumberUtils.stripSeparators(phoneNumber.value)
-                if (withComparableNumbers) {
-                    number = number.trimToComparableNumber()
-                }
-
-                privateContacts[number] = contact.name
-            }
-        }
-        callback(privateContacts)
-    }
-}
-
-@TargetApi(Build.VERSION_CODES.N)
-fun Context.getBlockedNumbersWithContact(callback: (ArrayList<BlockedNumber>) -> Unit) {
-    getContactsHasMap(true) { contacts ->
-        val blockedNumbers = ArrayList<BlockedNumber>()
-        if (!isNougatPlus() || !isDefaultDialer()) {
-            callback(blockedNumbers)
-        }
-
-        val uri = BlockedNumbers.CONTENT_URI
-        val projection = arrayOf(
-            BlockedNumbers.COLUMN_ID,
-            BlockedNumbers.COLUMN_ORIGINAL_NUMBER,
-            BlockedNumbers.COLUMN_E164_NUMBER,
-        )
-
-        queryCursor(uri, projection) { cursor ->
-            val id = cursor.getLongValue(BlockedNumbers.COLUMN_ID)
-            val number = cursor.getStringValue(BlockedNumbers.COLUMN_ORIGINAL_NUMBER) ?: ""
-            val normalizedNumber = cursor.getStringValue(BlockedNumbers.COLUMN_E164_NUMBER) ?: number
-            val comparableNumber = normalizedNumber.trimToComparableNumber()
-
-            val contactName = contacts[comparableNumber]
-            val blockedNumber = BlockedNumber(id, number, normalizedNumber, comparableNumber, contactName)
-            blockedNumbers.add(blockedNumber)
-        }
-
-        val blockedNumbersPair = blockedNumbers.partition { it.contactName != null }
-        val blockedNumbersWithNameSorted = blockedNumbersPair.first.sortedBy { it.contactName }
-        val blockedNumbersNoNameSorted = blockedNumbersPair.second.sortedBy { it.number }
-
-        callback(ArrayList(blockedNumbersWithNameSorted + blockedNumbersNoNameSorted))
-    }
-}
-
-@TargetApi(Build.VERSION_CODES.N)
-fun Context.getBlockedNumbers(): ArrayList<BlockedNumber> {
-    val blockedNumbers = ArrayList<BlockedNumber>()
-    if (!isNougatPlus() || !isDefaultDialer()) {
-        return blockedNumbers
-    }
-
-    val uri = BlockedNumbers.CONTENT_URI
-    val projection = arrayOf(
-        BlockedNumbers.COLUMN_ID,
-        BlockedNumbers.COLUMN_ORIGINAL_NUMBER,
-        BlockedNumbers.COLUMN_E164_NUMBER
-    )
-
-    queryCursor(uri, projection) { cursor ->
-        val id = cursor.getLongValue(BlockedNumbers.COLUMN_ID)
-        val number = cursor.getStringValue(BlockedNumbers.COLUMN_ORIGINAL_NUMBER) ?: ""
-        val normalizedNumber = cursor.getStringValue(BlockedNumbers.COLUMN_E164_NUMBER) ?: number
-        val comparableNumber = normalizedNumber.trimToComparableNumber()
-        val blockedNumber = BlockedNumber(id, number, normalizedNumber, comparableNumber)
-        blockedNumbers.add(blockedNumber)
-    }
-
-    return blockedNumbers
-}
-
 @TargetApi(Build.VERSION_CODES.N)
 fun Context.addBlockedNumber(number: String): Boolean {
     ContentValues().apply {
@@ -1090,47 +989,6 @@ fun Context.addBlockedNumber(number: String): Boolean {
         }
     }
     return true
-}
-
-@TargetApi(Build.VERSION_CODES.N)
-fun Context.deleteBlockedNumber(number: String): Boolean {
-    val selection = "${BlockedNumbers.COLUMN_ORIGINAL_NUMBER} = ?"
-    val selectionArgs = arrayOf(number)
-
-    return if (isNumberBlocked(number)) {
-        val deletedRowCount = contentResolver.delete(BlockedNumbers.CONTENT_URI, selection, selectionArgs)
-
-        deletedRowCount > 0
-    } else {
-        true
-    }
-}
-
-fun Context.isNumberBlocked(number: String, blockedNumbers: ArrayList<BlockedNumber> = getBlockedNumbers()): Boolean {
-    if (!isNougatPlus()) {
-        return false
-    }
-
-    val numberToCompare = number.trimToComparableNumber()
-
-    return blockedNumbers.any {
-        numberToCompare == it.numberToCompare ||
-            numberToCompare == it.number ||
-            PhoneNumberUtils.stripSeparators(number) == it.number
-    } || isNumberBlockedByPattern(number, blockedNumbers)
-}
-
-fun Context.isNumberBlockedByPattern(number: String, blockedNumbers: ArrayList<BlockedNumber> = getBlockedNumbers()): Boolean {
-    for (blockedNumber in blockedNumbers) {
-        val num = blockedNumber.number
-        if (num.isBlockedNumberPattern()) {
-            val pattern = num.replace("+", "\\+").replace("*", ".*")
-            if (number.matches(pattern.toRegex())) {
-                return true
-            }
-        }
-    }
-    return false
 }
 
 fun Context.copyToClipboard(text: String) {

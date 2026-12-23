@@ -14,9 +14,6 @@ android {
     defaultConfig {
         minSdk = libs.versions.app.build.minimumSDK.get().toInt()
         vectorDrawables.useSupportLibrary = true
-        ksp {
-            arg("room.schemaLocation", "$projectDir/schemas")
-        }
     }
 
     buildTypes {
@@ -74,10 +71,8 @@ dependencies {
     api(libs.kotlin.immutable.collections)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.documentfile)
-    implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.biometric.ktx)
-    implementation(libs.ez.vcard)
 
 
     implementation(libs.bundles.lifecycle)
@@ -97,6 +92,4 @@ dependencies {
     api(libs.glide)
     ksp(libs.glide.compiler)
 
-    api(libs.bundles.room)
-    ksp(libs.androidx.room.compiler)
 }

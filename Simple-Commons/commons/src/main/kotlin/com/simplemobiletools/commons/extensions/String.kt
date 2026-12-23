@@ -194,6 +194,7 @@ fun String.highlightTextPart(textToHighlight: String, color: Int, highlightAll: 
                 spannableString.setSpan(ForegroundColorSpan(color), result.start(), result.end(), Spannable.SPAN_EXCLUSIVE_INCLUSIVE)
             }
         } catch (ignored: Exception) {
+            logIgnored(ignored)
         }
 
         return spannableString
@@ -204,6 +205,7 @@ fun String.highlightTextPart(textToHighlight: String, color: Int, highlightAll: 
         try {
             spannableString.setSpan(ForegroundColorSpan(color), it, endIndex, Spannable.SPAN_EXCLUSIVE_INCLUSIVE)
         } catch (ignored: IndexOutOfBoundsException) {
+            logIgnored(ignored)
         }
     }
 
@@ -286,6 +288,7 @@ fun String.highlightTextFromNumbers(textToHighlight: String, primaryColor: Int):
         try {
             spannableString.setSpan(ForegroundColorSpan(primaryColor), startIndex, endIndex, Spannable.SPAN_EXCLUSIVE_INCLUSIVE)
         } catch (ignored: IndexOutOfBoundsException) {
+            logIgnored(ignored)
         }
     }
 
@@ -316,6 +319,7 @@ fun String.getDateTimeFromDateString(showYearsSince: Boolean, viewToUpdate: Text
             viewToUpdate?.text = formattedString
             break
         } catch (ignored: Exception) {
+            logIgnored(ignored)
         }
     }
     return date

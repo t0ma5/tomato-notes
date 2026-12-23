@@ -98,6 +98,7 @@ class SecurityDialog(
             try {
                 dialog?.dismiss()
             } catch (ignored: Exception) {
+                logIgnored(ignored)
             }
         }
     }

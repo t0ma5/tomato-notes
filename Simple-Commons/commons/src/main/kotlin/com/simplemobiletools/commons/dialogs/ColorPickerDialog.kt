@@ -15,6 +15,7 @@ import com.simplemobiletools.commons.R
 import com.simplemobiletools.commons.databinding.DialogColorPickerBinding
 import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.isQPlus
+import com.simplemobiletools.commons.helpers.logIgnored
 import com.simplemobiletools.commons.views.ColorPickerSquare
 import java.util.LinkedList
 
@@ -138,6 +139,7 @@ class ColorPickerDialog(
                     updateHue()
                     moveColorPicker()
                 } catch (ignored: Exception) {
+                    logIgnored(ignored)
                 }
             }
         }

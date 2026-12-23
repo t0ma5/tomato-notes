@@ -194,6 +194,7 @@ class AboutActivity : ComponentActivity() {
             packageManager.getPackageInfo("com.facebook.katana", 0)
             link = "fb://page/150270895341774"
         } catch (ignored: Exception) {
+            logIgnored(ignored)
         }
 
         launchViewIntent(link)
