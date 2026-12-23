@@ -18,6 +18,7 @@ Version 1.4 *(2026-12-24)*
  * Note tiles show up to six lines of text instead of four
  * Tiles, filter buttons, the new note button, menus and dialogs have smaller corners
  * The "Checklists" filter is now "Checklist"
+ * Larger text in Settings
  * Fixed a crash on Android 14 and older when moving checklist items to the top
  * Fixed a crash when exporting a note under a filename with % and a forbidden character
  * Unused phone and contact code from the shared library is removed

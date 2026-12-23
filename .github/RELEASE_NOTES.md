@@ -10,5 +10,6 @@
 8. **Material 3 look** — Dialog titles, dialog corners and section headings in Settings and About follow Material 3.
 9. **More text on the tiles** — Note tiles on the home screen show up to six lines of text instead of four.
 10. **Less round** — Note tiles, filter buttons, the new note button, menus and dialogs have smaller corners, all from the Material 3 sizes.
-11. **Two crashes fixed** — Moving checklist items to the top no longer crashes on Android 14 and older. Exporting a note under a filename with % and a forbidden character shows the error message instead of crashing.
-12. **Smaller app** — Unused phone and contact code from the shared library is gone.
+11. **Larger Settings text** — Rows in Settings are easier to read, and the values below them are no longer in a thin font.
+12. **Two crashes fixed** — Moving checklist items to the top no longer crashes on Android 14 and older. Exporting a note under a filename with % and a forbidden character shows the error message instead of crashing.
+13. **Smaller app** — Unused phone and contact code from the shared library is gone.

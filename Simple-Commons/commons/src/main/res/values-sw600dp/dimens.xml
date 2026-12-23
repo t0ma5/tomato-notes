@@ -6,6 +6,7 @@
     <dimen name="selection_check_size">38dp</dimen>
 
     <dimen name="normal_text_size">18sp</dimen>
+    <dimen name="settings_text_size">20sp</dimen>
     <dimen name="big_text_size">22sp</dimen>
     <dimen name="extra_big_text_size">26sp</dimen>
 </resources>
