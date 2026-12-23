@@ -1,41 +1,15 @@
 package tomato.notes.activities
 
-import android.accounts.NetworkErrorException
-import android.annotation.SuppressLint
-import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
-import android.content.pm.ShortcutInfo
-import android.content.pm.ShortcutManager
 import android.content.res.ColorStateList
-import android.graphics.drawable.Icon
-import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Bundle
-import android.os.PersistableBundle
-import android.print.PrintAttributes
-import android.print.PrintManager
 import android.text.method.ArrowKeyMovementMethod
 import android.text.method.LinkMovementMethod
-import android.util.TypedValue
 import android.view.ActionMode
-import android.view.Gravity
-import android.view.MenuItem
-import android.view.inputmethod.EditorInfo
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.ImageView
-import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.MenuCompat
 import androidx.core.view.ViewCompat
-import androidx.viewpager.widget.ViewPager
 import com.simplemobiletools.commons.dialogs.*
 import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.*
@@ -46,47 +20,38 @@ import tomato.notes.R
 import tomato.notes.adapters.NotesPagerAdapter
 import tomato.notes.databinding.ActivityMainBinding
 import tomato.notes.dialogs.*
+import tomato.notes.editor.NoteFileExporter
+import tomato.notes.editor.NoteFileOpener
+import tomato.notes.editor.NoteSearchBar
+import tomato.notes.editor.copyNoteToClipboard
+import tomato.notes.editor.createNoteShortcut
+import tomato.notes.editor.printNote
+import tomato.notes.editor.shareNote
+import tomato.notes.editor.showItemsForNote
 import tomato.notes.extensions.*
 import tomato.notes.fragments.TextFragment
-import tomato.notes.fragments.noteIoExecutor
 import tomato.notes.helpers.*
 import tomato.notes.models.ChecklistItem
-import tomato.notes.models.MAX_NOTE_FILE_BYTES
 import tomato.notes.models.Note
-import tomato.notes.models.NoteFileTooLargeException
 import tomato.notes.models.NoteType
-import tomato.notes.models.readNoteText
 import java.io.File
-import java.util.*
 
+// The note editor: a pager with one page (NoteFragment) per note. Search, files, the menu's items and
+// copy / share / print live in the editor package.
 class MainActivity : SimpleActivity() {
-    private val EXPORT_FILE_SYNC = 1
-    private val EXPORT_FILE_NO_SYNC = 2
-
-    private val IMPORT_FILE_SYNC = 1
-    private val IMPORT_FILE_NO_SYNC = 2
-
-    private val PICK_OPEN_FILE_INTENT = 1
-    private val PICK_EXPORT_FILE_INTENT = 2
-
     private lateinit var mCurrentNote: Note
     private var mNotes = listOf<Note>()
     private var mAdapter: NotesPagerAdapter? = null
     private var noteViewWithTextSelected: MyEditText? = null
-    private var saveNoteButton: MenuItem? = null
 
     private var wasInit = false
     private var storedEnableLineWrap = true
     private var showSaveButton = false
     private var showUndoButton = false
     private var showRedoButton = false
-    private var searchIndex = 0
-    private var searchMatches = emptyList<Int>()
-    private var isSearchActive = false
 
     // True once the notes were loaded into the pager
     private var areNotesShown = false
-    private var lastSelectedPage = 0
     private var pendingNotePicker = false
     private var useSharedAxisMotion = false
 
@@ -98,12 +63,25 @@ class MainActivity : SimpleActivity() {
         }
     }
 
-    private lateinit var searchQueryET: MyEditText
-    private lateinit var searchPrevBtn: ImageView
-    private lateinit var searchNextBtn: ImageView
-    private lateinit var searchClearBtn: ImageView
-
     private val binding by viewBinding(ActivityMainBinding::inflate)
+
+    private val searchBar by lazy {
+        NoteSearchBar(this, binding, getAdapter = { mAdapter }, onActiveChanged = { updateBackCallback() })
+    }
+
+    private val fileOpener = NoteFileOpener(
+        activity = this,
+        getNotes = { mNotes },
+        createNote = { text, title, path, setChecklistAsDefault -> displayNewNoteDialog(text, title, path, setChecklistAsDefault) },
+        onFolderImported = { reloadNotesAfterImport() }
+    )
+
+    private val fileExporter = NoteFileExporter(
+        activity = this,
+        getNote = { mCurrentNote },
+        getNoteValue = { getCurrentNoteValue() },
+        onNoteExported = { noteId, path, text -> noteExported(noteId, path, text) }
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         isMaterialActivity = true
@@ -117,20 +95,9 @@ class MainActivity : SimpleActivity() {
         applyBottomInsetsAsPadding(binding.mainLinearLayout)
         onBackPressedDispatcher.addCallback(this, backPressedCallback)
 
-        searchQueryET = findViewById(com.simplemobiletools.commons.R.id.search_query)
-        searchPrevBtn = findViewById(com.simplemobiletools.commons.R.id.search_previous)
-        searchNextBtn = findViewById(com.simplemobiletools.commons.R.id.search_next)
-        searchClearBtn = findViewById(com.simplemobiletools.commons.R.id.search_clear)
-
         // widgets send 0 when their note is gone, treat it like no note
         val noteToOpen = intent.getLongExtra(OPEN_NOTE_ID, -1L).takeIf { it > 0L } ?: -1L
         val hasNoIntent = intent.action.isNullOrEmpty() && noteToOpen == -1L
-        binding.pagerTabStrip.drawFullUnderline = false
-        val textSize = getPercentageFontSize()
-        binding.pagerTabStrip.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
-        binding.pagerTabStrip.layoutParams.height =
-            (textSize + resources.getDimension(com.simplemobiletools.commons.R.dimen.medium_margin) * 2).toInt()
-        (binding.pagerTabStrip.layoutParams as ViewPager.LayoutParams).isDecor = true
 
         // registered once, they read the current mNotes / mAdapter
         binding.viewPager.onPageChangeListener {
@@ -156,7 +123,7 @@ class MainActivity : SimpleActivity() {
 
         wasInit = true
 
-        setupSearchButtons()
+        searchBar.setup()
 
         // Last, as everything above must be set up before the notes show
         val launchIntent = intent
@@ -194,29 +161,13 @@ class MainActivity : SimpleActivity() {
         updateSecureFlag()
 
         refreshMenuItems()
-        binding.pagerTabStrip.apply {
-            val textSize = getPercentageFontSize()
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
-            layoutParams.height =
-                (textSize + resources.getDimension(com.simplemobiletools.commons.R.dimen.medium_margin) * 2).toInt()
-            setGravity(Gravity.CENTER_VERTICAL)
-            setNonPrimaryAlpha(0.4f)
-            setTextColor(getPrimaryTextColor())
-            tabIndicatorColor = getProperPrimaryColor()
-        }
         updateTextColors(binding.viewPager)
         updateEmptyStateColors()
         // the autosave setting may have changed in Settings
         updateBackCallback()
 
-        binding.searchWrapper.root.setBackgroundColor(getProperStatusBarColor())
-        val contrastColor = getProperPrimaryColor().getContrastColor()
-        arrayListOf(searchPrevBtn, searchNextBtn, searchClearBtn).forEach {
-            it.applyColorFilter(contrastColor)
-        }
-
+        searchBar.updateColors()
         updateTopBarColors(binding.mainToolbar, getProperPrimaryColor())
-        binding.pagerTabStrip.beGone()
     }
 
     override fun onPause() {
@@ -225,59 +176,15 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun refreshMenuItems() {
-        val multipleNotesExist = mNotes.size > 1
-        val isCurrentItemChecklist = isCurrentItemChecklist()
-        val isCurrentItemCounter = isCurrentItemCounter()
+        binding.mainToolbar.menu.showItemsForNote(
+            note = if (::mCurrentNote.isInitialized) mCurrentNote else null,
+            noteCount = mNotes.size,
+            isMarkdownPreview = currentTextFragment?.isMarkdownPreview() == true,
+            canUndo = showUndoButton,
+            canRedo = showRedoButton,
+            canSave = !config.autosaveNotes && showSaveButton
+        )
 
-        binding.mainToolbar.menu.apply {
-            findItem(R.id.undo).apply {
-                isVisible = showUndoButton && (::mCurrentNote.isInitialized && !mCurrentNote.isReadOnly)
-                icon?.alpha = if (isEnabled) 255 else 127
-            }
-
-            findItem(R.id.redo).apply {
-                isVisible = showRedoButton && (::mCurrentNote.isInitialized && !mCurrentNote.isReadOnly)
-                icon?.alpha = if (isEnabled) 255 else 127
-            }
-
-            findItem(R.id.rename_note).isVisible = mNotes.isNotEmpty()
-            findItem(R.id.open_note).isVisible = multipleNotesExist
-            findItem(R.id.delete_note).isVisible = mNotes.isNotEmpty()
-            findItem(R.id.open_search).isVisible =
-                !isCurrentItemChecklist && !isCurrentItemCounter && (getCurrentFragment() as? TextFragment)?.isMarkdownPreview() != true
-            findItem(R.id.remove_done_items).isVisible = isCurrentItemChecklist && mNotes.isNotEmpty() && (::mCurrentNote.isInitialized && !mCurrentNote.isReadOnly)
-            findItem(R.id.uncheck_all_items).isVisible = isCurrentItemChecklist && mNotes.isNotEmpty() && (::mCurrentNote.isInitialized && !mCurrentNote.isReadOnly)
-            findItem(R.id.sort_checklist).isVisible = isCurrentItemChecklist && mNotes.isNotEmpty() && (::mCurrentNote.isInitialized && !mCurrentNote.isReadOnly)
-            findItem(R.id.import_folder).isVisible = !isQPlus()
-            findItem(R.id.lock_note).isVisible = mNotes.isNotEmpty() && (::mCurrentNote.isInitialized && !mCurrentNote.isLocked())
-            findItem(R.id.unlock_note).isVisible = mNotes.isNotEmpty() && (::mCurrentNote.isInitialized && mCurrentNote.isLocked())
-            findItem(R.id.make_read_only).isVisible = mNotes.isNotEmpty() && (::mCurrentNote.isInitialized && !mCurrentNote.isReadOnly)
-            findItem(R.id.allow_editing).isVisible = mNotes.isNotEmpty() && (::mCurrentNote.isInitialized && mCurrentNote.isReadOnly)
-
-            findItem(R.id.markdown_preview).apply {
-                val textFragment = getCurrentFragment() as? tomato.notes.fragments.TextFragment
-                isVisible = mNotes.isNotEmpty() && ::mCurrentNote.isInitialized && mCurrentNote.type == NoteType.TYPE_TEXT
-                title = if (textFragment?.isMarkdownPreview() == true) getString(R.string.edit_note) else getString(R.string.markdown_preview)
-            }
-            findItem(R.id.edit_tags).isVisible = mNotes.isNotEmpty() && ::mCurrentNote.isInitialized
-            findItem(R.id.new_note).isVisible = true
-            findItem(R.id.copy_note).isVisible = mNotes.isNotEmpty()
-            findItem(R.id.share).isVisible = mNotes.isNotEmpty()
-            findItem(R.id.export_as_file).isVisible = mNotes.isNotEmpty()
-            findItem(R.id.print).isVisible = mNotes.isNotEmpty()
-            findItem(R.id.cab_create_shortcut).isVisible = mNotes.isNotEmpty()
-
-            saveNoteButton = findItem(R.id.save_note)
-            saveNoteButton!!.isVisible =
-                !config.autosaveNotes && showSaveButton && (::mCurrentNote.isInitialized && mCurrentNote.type == NoteType.TYPE_TEXT && !mCurrentNote.isReadOnly)
-
-            // at most 3 icons in the bar: search moves into the menu while Save is shown
-            findItem(R.id.open_search).setShowAsAction(
-                if (saveNoteButton!!.isVisible) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_ALWAYS
-            )
-        }
-
-        binding.pagerTabStrip.beGone()
         if (areNotesShown && mNotes.isEmpty()) {
             // mCurrentNote may still be the note that was just deleted
             binding.mainToolbar.title = getString(R.string.app_launcher_name)
@@ -295,7 +202,7 @@ class MainActivity : SimpleActivity() {
 
             val fragment = getCurrentFragment()
             when (menuItem.itemId) {
-                R.id.open_search -> fragment?.handleUnlocking { openSearch() }
+                R.id.open_search -> fragment?.handleUnlocking { searchBar.open() }
                 R.id.open_note -> displayOpenNoteDialog()
                 R.id.save_note -> fragment?.handleUnlocking { saveNote() }
                 R.id.undo -> undo()
@@ -304,16 +211,16 @@ class MainActivity : SimpleActivity() {
                 R.id.rename_note -> fragment?.handleUnlocking { displayRenameDialog() }
                 R.id.markdown_preview -> fragment?.handleUnlocking { toggleMarkdownPreview() }
                 R.id.edit_tags -> fragment?.handleUnlocking { displayTagsDialog() }
-                R.id.copy_note -> fragment?.handleUnlocking { copyNote() }
-                R.id.share -> fragment?.handleUnlocking { shareText() }
-                R.id.cab_create_shortcut -> createShortcut()
+                R.id.copy_note -> fragment?.handleUnlocking { copyNoteToClipboard(mCurrentNote, getTextToCopy()) }
+                R.id.share -> fragment?.handleUnlocking { shareNote(mCurrentNote, getPrintableText()) }
+                R.id.cab_create_shortcut -> createNoteShortcut(mCurrentNote)
                 R.id.lock_note -> lockNote()
                 R.id.unlock_note -> unlockNote()
                 R.id.make_read_only, R.id.allow_editing -> fragment?.handleUnlocking { toggleReadOnly() }
-                R.id.open_file -> tryOpenFile()
-                R.id.import_folder -> openFolder()
-                R.id.export_as_file -> fragment?.handleUnlocking { tryExportAsFile() }
-                R.id.print -> fragment?.handleUnlocking { printText() }
+                R.id.open_file -> fileOpener.tryOpenFile()
+                R.id.import_folder -> fileOpener.openFolder()
+                R.id.export_as_file -> fragment?.handleUnlocking { fileExporter.tryExportAsFile() }
+                R.id.print -> fragment?.handleUnlocking { printNote(mCurrentNote, getPrintableText()) }
                 R.id.delete_note -> fragment?.handleUnlocking { displayDeleteNotePrompt() }
                 R.id.remove_done_items -> fragment?.handleUnlocking { removeDoneItems() }
                 R.id.uncheck_all_items -> fragment?.handleUnlocking { uncheckAllItems() }
@@ -348,8 +255,8 @@ class MainActivity : SimpleActivity() {
     // It is only enabled while the search is open or unsaved text needs the save / discard question,
     // with autosave on TextFragment.onPause saves on the way out.
     private fun onBackRequested() {
-        if (isSearchActive) {
-            closeSearch()
+        if (searchBar.isActive) {
+            searchBar.close()
         } else if (!config.autosaveNotes && mAdapter?.anyHasUnsavedChanges() == true) {
             ConfirmationAdvancedDialog(
                 this,
@@ -379,7 +286,7 @@ class MainActivity : SimpleActivity() {
     // Call whenever the search opens or closes, the text changes or is saved, the page changes,
     // or the autosave setting may have changed
     fun updateBackCallback() {
-        backPressedCallback.isEnabled = isSearchActive ||
+        backPressedCallback.isEnabled = searchBar.isActive ||
             (!config.autosaveNotes && mAdapter?.anyHasUnsavedEdits() == true)
     }
 
@@ -419,18 +326,17 @@ class MainActivity : SimpleActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
         super.onActivityResult(requestCode, resultCode, resultData)
-        if (requestCode == PICK_OPEN_FILE_INTENT && resultCode == RESULT_OK && resultData != null && resultData.data != null) {
-            importUri(resultData.data!!)
-        } else if (requestCode == PICK_EXPORT_FILE_INTENT && resultCode == Activity.RESULT_OK && resultData != null && resultData.data != null && mNotes.isNotEmpty()) {
-            val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            applicationContext.contentResolver.takePersistableUriPermission(resultData.data!!, takeFlags)
-            showExportFilePickUpdateDialog(resultData.dataString!!, getCurrentNoteValue())
+        val uri = resultData?.data
+        if (resultCode != RESULT_OK || uri == null) {
+            return
+        }
+
+        if (requestCode == NoteFileOpener.PICK_FILE_INTENT) {
+            fileOpener.importUri(uri)
+        } else if (requestCode == NoteFileExporter.PICK_FILE_INTENT && mNotes.isNotEmpty()) {
+            fileExporter.exportToPickedFile(uri)
         }
     }
-
-    private fun isCurrentItemChecklist() = if (::mCurrentNote.isInitialized) mCurrentNote.type == NoteType.TYPE_CHECKLIST else false
-
-    private fun isCurrentItemCounter() = if (::mCurrentNote.isInitialized) mCurrentNote.type == NoteType.TYPE_COUNTER else false
 
     // NEW_TEXT_NOTE / NEW_CHECKLIST come from the static launcher shortcuts (res/xml/shortcuts.xml).
     private fun checkIntents(intent: Intent) {
@@ -450,27 +356,9 @@ class MainActivity : SimpleActivity() {
                         val file = File(realPath)
                         handleUri(Uri.fromFile(file))
                     } else if (intent.getBooleanExtra(NEW_TEXT_NOTE, false)) {
-                        val newTextNote = Note(
-                            id = null,
-                            title = getCurrentFormattedDateTime(),
-                            value = "",
-                            type = NoteType.TYPE_TEXT,
-                            path = "",
-                            protectionType = PROTECTION_NONE,
-                            protectionHash = ""
-                        )
-                        addNewNote(newTextNote)
+                        addNewNote(createEmptyNote(NoteType.TYPE_TEXT))
                     } else if (intent.getBooleanExtra(NEW_CHECKLIST, false)) {
-                        val newChecklist = Note(
-                            id = null,
-                            title = getCurrentFormattedDateTime(),
-                            value = "",
-                            type = NoteType.TYPE_CHECKLIST,
-                            path = "",
-                            protectionType = PROTECTION_NONE,
-                            protectionHash = ""
-                        )
-                        addNewNote(newChecklist)
+                        addNewNote(createEmptyNote(NoteType.TYPE_CHECKLIST))
                     } else {
                         data?.let(::handleUri)
                     }
@@ -482,6 +370,16 @@ class MainActivity : SimpleActivity() {
             }
         }
     }
+
+    private fun createEmptyNote(type: NoteType) = Note(
+        id = null,
+        title = getCurrentFormattedDateTime(),
+        value = "",
+        type = type,
+        path = "",
+        protectionType = PROTECTION_NONE,
+        protectionHash = ""
+    )
 
     private fun storeStateVariables() {
         config.apply {
@@ -527,7 +425,7 @@ class MainActivity : SimpleActivity() {
 
             NotesHelper(this).getNotes {
                 mNotes = it
-                importUri(uri)
+                fileOpener.importUri(uri)
             }
         }
     }
@@ -559,7 +457,7 @@ class MainActivity : SimpleActivity() {
                 adapter = mAdapter
                 currentItem = getWantedNoteIndex(wantedNoteId)
                 config.currentNoteId = mCurrentNote.id!!
-                lastSelectedPage = currentItem
+                searchBar.lastSelectedPage = currentItem
             }
 
             if (!config.showKeyboard || mCurrentNote.type == NoteType.TYPE_CHECKLIST || mCurrentNote.type == NoteType.TYPE_COUNTER || mCurrentNote.isReadOnly) {
@@ -624,140 +522,9 @@ class MainActivity : SimpleActivity() {
         }
     }
 
-    private fun setupSearchButtons() {
-        searchQueryET.onTextChangeListener {
-            searchTextChanged(it)
-        }
-
-        searchPrevBtn.setOnClickListener {
-            goToPrevSearchResult()
-        }
-
-        searchNextBtn.setOnClickListener {
-            goToNextSearchResult()
-        }
-
-        searchClearBtn.setOnClickListener {
-            closeSearch()
-        }
-
-        binding.viewPager.onPageChangeListener {
-            searchIndex = 0
-            searchMatches = emptyList()
-
-            // the highlights live on the page we just left
-            mAdapter?.textFragment(lastSelectedPage)?.clearSearchHighlights()
-            currentTextFragment?.clearSearchHighlights()
-            lastSelectedPage = it
-
-            closeSearch()
-        }
-
-        searchQueryET.setOnEditorActionListener(TextView.OnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                searchNextBtn.performClick()
-                return@OnEditorActionListener true
-            }
-
-            false
-        })
-    }
-
-    private fun searchTextChanged(text: String) {
-        currentNotesView()?.let { noteView ->
-            currentTextFragment?.removeTextWatcher()
-            noteView.text!!.clearBackgroundSpans()
-
-            // matches of an older query must not move the cursor once the query is cleared or too short
-            searchMatches = emptyList()
-            if (isSearchActive && text.isNotBlank() && text.length > 1) {
-                searchMatches = noteView.value.searchMatches(text)
-                noteView.highlightText(text, getProperPrimaryColor())
-            }
-
-            currentTextFragment?.setTextWatcher()
-
-            if (searchMatches.isNotEmpty()) {
-                noteView.requestFocus()
-                noteView.safeSetSelection(searchMatches.getOrNull(searchIndex) ?: 0)
-            }
-
-            // not after closeSearch, it would move the focus back into the hidden search field
-            if (isSearchActive) {
-                searchQueryET.postDelayed({
-                    if (isSearchActive) {
-                        searchQueryET.requestFocus()
-                    }
-                }, 50)
-            }
-        }
-    }
-
-    private fun goToPrevSearchResult() {
-        currentNotesView()?.let { noteView ->
-            if (searchIndex > 0) {
-                searchIndex--
-            } else {
-                searchIndex = searchMatches.lastIndex
-            }
-
-            selectSearchMatch(noteView)
-        }
-    }
-
-    private fun goToNextSearchResult() {
-        currentNotesView()?.let { noteView ->
-            if (searchIndex < searchMatches.lastIndex) {
-                searchIndex++
-            } else {
-                searchIndex = 0
-            }
-
-            selectSearchMatch(noteView)
-        }
-    }
-
     private fun getCurrentFragment() = mAdapter?.getFragment(binding.viewPager.currentItem)
 
     private val currentTextFragment: TextFragment? get() = mAdapter?.textFragment(binding.viewPager.currentItem)
-
-    private fun selectSearchMatch(editText: MyEditText) {
-        if (searchMatches.isNotEmpty()) {
-            editText.requestFocus()
-            editText.safeSetSelection(searchMatches.getOrNull(searchIndex) ?: 0)
-        } else {
-            hideKeyboard()
-        }
-    }
-
-    private fun openSearch() {
-        isSearchActive = true
-        updateBackCallback()
-        binding.searchWrapper.root.fadeIn()
-        showKeyboard(searchQueryET)
-
-        currentNotesView()?.let { noteView ->
-            noteView.requestFocus()
-            noteView.safeSetSelection(0)
-        }
-
-        searchQueryET.postDelayed({
-            searchQueryET.requestFocus()
-        }, 250)
-    }
-
-    // Also runs from the back callback (predictive back included) while the search bar is open
-    private fun closeSearch() {
-        isSearchActive = false
-        updateBackCallback()
-        // clearing the query also clears the highlights of the current note through searchTextChanged
-        searchQueryET.text?.clear()
-        searchIndex = 0
-        searchMatches = emptyList()
-        currentTextFragment?.clearSearchHighlights()
-        binding.searchWrapper.root.fadeOut()
-        hideKeyboard()
-    }
 
     private fun getWantedNoteIndex(wantedNoteId: Long?): Int {
         intent.removeExtra(OPEN_NOTE_ID)
@@ -765,11 +532,7 @@ class MainActivity : SimpleActivity() {
         return getNoteIndexWithId(noteIdToOpen)
     }
 
-    private fun currentNotesView() = if (binding.viewPager == null) {
-        null
-    } else {
-        mAdapter?.getCurrentNotesView(binding.viewPager.currentItem)
-    }
+    private fun currentNotesView() = mAdapter?.getCurrentNotesView(binding.viewPager.currentItem)
 
     private fun displayRenameDialog() {
         // with autosave on, the text was saved by the menu click that led here; the dialog only writes the title
@@ -827,479 +590,31 @@ class MainActivity : SimpleActivity() {
         }
     }
 
-    private fun tryOpenFile() {
-        hideKeyboard()
-        if (hasPermission(PERMISSION_READ_STORAGE)) {
-            openFile()
-        } else {
-            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "*/*"
-
-                try {
-                    val mimetypes = arrayOf("text/*", "application/json")
-                    putExtra(Intent.EXTRA_MIME_TYPES, mimetypes)
-                    startActivityForResult(this, PICK_OPEN_FILE_INTENT)
-                } catch (e: ActivityNotFoundException) {
-                    toast(com.simplemobiletools.commons.R.string.system_service_disabled, Toast.LENGTH_LONG)
-                } catch (e: Exception) {
-                    showErrorToast(e)
-                }
-            }
+    private fun reloadNotesAfterImport() {
+        NotesHelper(this).getNotes {
+            mNotes = it
+            showSaveButton = false
+            initViewPager()
         }
     }
 
-    private fun openFile() {
-        FilePickerDialog(this, canAddShowHiddenButton = true) {
-            checkFile(it, true) { file ->
-                showOpenFileDialog(file)
-            }
-        }
+    // For notes linked to a file, their pages save through this
+    fun tryExportNoteValueToFile(path: String, title: String, content: String, showSuccessToasts: Boolean) {
+        fileExporter.writeToFile(path, title, content, showSuccessToasts)
     }
 
-    private fun checkFile(path: String, checkTitle: Boolean, onChecksPassed: (file: File) -> Unit) {
-        val file = File(path)
-        if (isAppPrivatePath(file)) {
-            // binding a note to our own database or settings would let autosave overwrite them
-            toast(com.simplemobiletools.commons.R.string.system_folder_restriction)
-        } else if (path.isMediaFile()) {
-            toast(com.simplemobiletools.commons.R.string.invalid_file_format)
-        } else if (file.length() > MAX_NOTE_FILE_BYTES) {
-            // a first, cheap check; the read itself is capped too, as this size can't be trusted for outside content
-            toast(R.string.file_too_large)
-        } else if (checkTitle && mNotes.any { it.title.equals(path.getFilenameFromPath(), true) }) {
-            toast(R.string.title_taken)
-        } else {
-            onChecksPassed(file)
+    private fun noteExported(noteId: Long, path: String, text: String) {
+        val position = mAdapter?.getPosition(noteId) ?: -1
+        if (position != -1) {
+            mAdapter?.updateCurrentNoteData(position, path, text, text)
         }
-    }
-
-    private fun isAppPrivatePath(file: File): Boolean {
-        val target = try {
-            file.canonicalPath
-        } catch (e: Exception) {
-            return true
-        }
-
-        val privateDirs = listOfNotNull(
-            applicationInfo.dataDir?.let(::File),
-            filesDir,
-            cacheDir,
-            noBackupFilesDir,
-            codeCacheDir,
-            getDatabasePath("notes.db").parentFile
-        )
-
-        return privateDirs.any { dir ->
-            val dirPath = try {
-                dir.canonicalPath
-            } catch (e: Exception) {
-                dir.absolutePath
-            }
-            target == dirPath || target.startsWith(dirPath + File.separator)
-        }
-    }
-
-    private fun openFolder(path: String, onChecksPassed: (file: File) -> Unit) {
-        val file = File(path)
-        if (file.isDirectory) {
-            onChecksPassed(file)
-        }
-    }
-
-    private fun importUri(uri: Uri) {
-        when (uri.scheme) {
-            "file" -> uri.path?.let(::openPath)
-            "content" -> {
-                val realPath = getRealPathFromURI(uri)
-                if (hasPermission(PERMISSION_READ_STORAGE)) {
-                    if (realPath != null) {
-                        openPath(realPath)
-                    } else {
-                        toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
-                    }
-                } else if (realPath != null && realPath != "") {
-                    checkFile(realPath, false) {
-                        addNoteFromUri(uri, realPath.getFilenameFromPath())
-                    }
-                } else {
-                    addNoteFromUri(uri)
-                }
-            }
-        }
-    }
-
-    // Reads the content off the main thread. The size a provider reports (available(), a _data path) can't be trusted,
-    // so the read itself stops at the note size limit.
-    private fun addNoteFromUri(uri: Uri, filename: String? = null) {
-        ensureBackgroundThread {
-            val content = try {
-                contentResolver.openInputStream(uri)?.use { it.readNoteText() }
-            } catch (e: NoteFileTooLargeException) {
-                toast(R.string.file_too_large)
-                return@ensureBackgroundThread
-            } catch (e: Exception) {
-                showErrorToast(e)
-                return@ensureBackgroundThread
-            }
-
-            if (content == null) {
-                toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
-                return@ensureBackgroundThread
-            }
-
-            val uriFilename = when {
-                filename?.isEmpty() == false -> filename
-                uri.toString().startsWith("content://") -> getFilenameFromContentUri(uri)
-                else -> null
-            }
-
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) {
-                    showNoteFromUriDialog(uri, uriFilename ?: getNewNoteTitle(), content)
-                }
-            }
-        }
-    }
-
-    private fun showNoteFromUriDialog(uri: Uri, noteTitle: String, content: String) {
-        val checklistItems = content.parseChecklistItems()
-
-        // if we got here by some other app invoking the file open intent, we have no permission for updating the original file itself
-        // we can do it only after using "Export as file" or "Open file" from our app
-        val canSyncNoteWithFile = if (hasPermission(PERMISSION_WRITE_STORAGE)) {
-            true
-        } else {
-            try {
-                val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                applicationContext.contentResolver.takePersistableUriPermission(uri, takeFlags)
-                true
-            } catch (e: Exception) {
-                false
-            }
-        }
-
-        val noteType = if (checklistItems != null) NoteType.TYPE_CHECKLIST else NoteType.TYPE_TEXT
-        if (!canSyncNoteWithFile) {
-            val note = Note(
-                id = null,
-                title = noteTitle,
-                value = content,
-                type = noteType,
-                path = "",
-                protectionType = PROTECTION_NONE,
-                protectionHash = ""
-            )
-            displayNewNoteDialog(note.value, title = noteTitle, "")
-        } else {
-            val items = arrayListOf(
-                RadioItem(IMPORT_FILE_SYNC, getString(R.string.update_file_at_note)),
-                RadioItem(IMPORT_FILE_NO_SYNC, getString(R.string.only_import_file_content))
-            )
-
-            RadioGroupDialog(this, items) {
-                val syncFile = it as Int == IMPORT_FILE_SYNC
-                val path = if (syncFile) uri.toString() else ""
-                val note = Note(
-                    id = null,
-                    title = noteTitle,
-                    value = content,
-                    type = noteType,
-                    path = "",
-                    protectionType = PROTECTION_NONE,
-                    protectionHash = ""
-                )
-                displayNewNoteDialog(note.value, title = noteTitle, path)
-            }
-        }
-    }
-
-    // Files opened from other apps go through the same confirmation as "Open file", never silently added
-    private fun openPath(path: String) {
-        checkFile(path, false) {
-            showOpenFileDialog(it)
-        }
-    }
-
-    // Reads the file off the main thread, capped at the note size limit, then asks how to open it
-    private fun showOpenFileDialog(file: File) {
-        ensureBackgroundThread {
-            val fileText = try {
-                file.readNoteText().trim()
-            } catch (e: NoteFileTooLargeException) {
-                toast(R.string.file_too_large)
-                return@ensureBackgroundThread
-            } catch (e: Exception) {
-                showErrorToast(e)
-                return@ensureBackgroundThread
-            }
-
-            val isChecklist = fileText.parseChecklistItems() != null
-            runOnUiThread {
-                if (isFinishing || isDestroyed) {
-                    return@runOnUiThread
-                }
-
-                val title = file.path.getFilenameFromPath().let { name -> if (isChecklist) name.substringBeforeLast('.') else name }
-                val uniqueTitle = if (mNotes.any { note -> note.title.equals(title, true) }) {
-                    getString(R.string.note_title_from_file, title)
-                } else {
-                    title
-                }
-
-                OpenFileDialog(this, file.path) { note ->
-                    if (isChecklist) {
-                        // Checklists are imported as a copy, never linked: saving would write JSON into the file
-                        displayNewNoteDialog(fileText, title = uniqueTitle, "", setChecklistAsDefault = true)
-                    } else {
-                        displayNewNoteDialog(note.value, title = uniqueTitle, note.path)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun openFolder() {
-        handlePermission(PERMISSION_READ_STORAGE) { hasPermission ->
-            if (hasPermission) {
-                FilePickerDialog(this, pickFile = false, canAddShowHiddenButton = true) {
-                    openFolder(it) {
-                        ImportFolderDialog(this, it.path) {
-                            NotesHelper(this).getNotes {
-                                mNotes = it
-                                showSaveButton = false
-                                initViewPager()
-                            }
-                        }
-                    }
-                }
-            } else {
-                toast(com.simplemobiletools.commons.R.string.no_storage_permissions)
-            }
-        }
-    }
-
-    private fun getNewNoteTitle(): String {
-        val base = getString(R.string.text_note)
-        var i = 1
-        while (true) {
-            val tryTitle = "$base $i"
-            if (mNotes.none { it.title == tryTitle }) {
-                return tryTitle
-            }
-            i++
-        }
-    }
-
-    private fun tryExportAsFile() {
-        hideKeyboard()
-        if (hasPermission(PERMISSION_WRITE_STORAGE)) {
-            exportAsFile()
-        } else {
-            Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                type = "text/*"
-                putExtra(Intent.EXTRA_TITLE, "${mCurrentNote.title.removeSuffix(".txt")}.txt")
-                addCategory(Intent.CATEGORY_OPENABLE)
-
-                try {
-                    startActivityForResult(this, PICK_EXPORT_FILE_INTENT)
-                } catch (e: ActivityNotFoundException) {
-                    toast(com.simplemobiletools.commons.R.string.system_service_disabled, Toast.LENGTH_LONG)
-                } catch (e: NetworkErrorException) {
-                    toast(getString(R.string.cannot_load_over_internet), Toast.LENGTH_LONG)
-                } catch (e: Exception) {
-                    showErrorToast(e)
-                }
-            }
-        }
-    }
-
-    private fun exportAsFile() {
-        ExportFileDialog(this, mCurrentNote) {
-            val textToExport = if (mCurrentNote.type == NoteType.TYPE_TEXT) getCurrentNoteText() else getCurrentNoteValue()
-            if (textToExport == null || textToExport.isEmpty()) {
-                toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
-            } else if (mCurrentNote.type == NoteType.TYPE_TEXT) {
-                showExportFilePickUpdateDialog(it, textToExport)
-            } else {
-                tryExportNoteValueToFile(it, mCurrentNote.title, textToExport, true)
-            }
-        }
-    }
-
-    private fun showExportFilePickUpdateDialog(exportPath: String, textToExport: String) {
-        val items = arrayListOf(
-            RadioItem(EXPORT_FILE_SYNC, getString(R.string.update_file_at_note)),
-            RadioItem(EXPORT_FILE_NO_SYNC, getString(R.string.only_export_file_content))
-        )
-
-        RadioGroupDialog(this, items) {
-            val syncFile = it as Int == EXPORT_FILE_SYNC
-            // the note may be swiped away or reloaded while the file is written in the background
-            val note = mCurrentNote
-            val noteId = note.id ?: return@RadioGroupDialog
-            tryExportNoteValueToFile(exportPath, note.title, textToExport, true) { exportedSuccessfully ->
-                if (exportedSuccessfully) {
-                    // The text is stored for linked notes too: backups contain it, and the note still has it if the file goes away
-                    val newPath = if (syncFile) exportPath else ""
-                    NotesHelper(this).updateNote({
-                        updatePath(noteId, newPath)
-                        updateValue(noteId, textToExport)
-                    }) {
-                        note.path = newPath
-                        note.value = textToExport
-                        val position = mAdapter?.getPosition(noteId) ?: -1
-                        if (position != -1) {
-                            mAdapter?.updateCurrentNoteData(position, newPath, textToExport, textToExport)
-                        }
-                        updateBackCallback()
-                    }
-                }
-            }
-        }
-    }
-
-    fun tryExportNoteValueToFile(path: String, title: String, content: String, showSuccessToasts: Boolean, callback: ((success: Boolean) -> Unit)? = null) {
-        if (path.startsWith("content://")) {
-            exportNoteValueToUri(Uri.parse(path), title, content, showSuccessToasts, callback)
-        } else {
-            handlePermission(PERMISSION_WRITE_STORAGE) {
-                if (it) {
-                    exportNoteValueToFile(path, content, showSuccessToasts, callback)
-                } else {
-                    callback?.invoke(false)
-                }
-            }
-        }
-    }
-
-    private fun exportNoteValueToFile(path: String, content: String, showSuccessToasts: Boolean, callback: ((success: Boolean) -> Unit)? = null) {
-        val write = {
-            writeNoteFile(path.getFilenameFromPath(), showSuccessToasts, callback) {
-                writeTextToPath(path, content)
-            }
-        }
-
-        // SD card and USB storage before Android 11 are written through a folder the user has to grant first
-        if (needsStupidWritePermissions(path)) {
-            handleSAFDialog(path) { granted ->
-                if (granted) {
-                    write()
-                } else {
-                    callback?.invoke(false)
-                }
-            }
-        } else {
-            write()
-        }
-    }
-
-    // Blocking, call it off the main thread. Returns false after showing its own toast, throws on I/O errors.
-    private fun writeTextToPath(path: String, content: String): Boolean {
-        val file = File(path)
-        if (file.isDirectory) {
-            toast(com.simplemobiletools.commons.R.string.name_taken)
-            return false
-        }
-
-        if (!needsStupidWritePermissions(path)) {
-            file.writeText(content)
-            return true
-        }
-
-        val document = if (file.exists()) {
-            getDocumentFile(path)
-        } else {
-            file.parent?.let { getDocumentFile(it) }?.createFile("", path.getFilenameFromPath())
-        }
-
-        if (document == null) {
-            // no folder access was granted (or it was taken away), so say it instead of dropping the text silently
-            toast(R.string.file_write_no_access, Toast.LENGTH_LONG)
-            return false
-        }
-
-        contentResolver.openOutputStream(document.uri, "wt")!!.use { out ->
-            out.write(content.toByteArray(Charsets.UTF_8))
-        }
-        return true
-    }
-
-    private fun exportNoteValueToUri(uri: Uri, title: String, content: String, showSuccessToasts: Boolean, callback: ((success: Boolean) -> Unit)? = null) {
-        writeNoteFile(title, showSuccessToasts, callback) {
-            contentResolver.openOutputStream(uri, "rwt")!!.bufferedWriter().use { out ->
-                out.write(content)
-            }
-            true
-        }
-    }
-
-    // Runs the write on the editor's I/O thread, so the main thread never waits for storage (or a cloud provider)
-    // and writes to the same file keep their order. The callback and the success toast come back on the main thread.
-    private fun writeNoteFile(title: String, showSuccessToasts: Boolean, callback: ((success: Boolean) -> Unit)?, write: () -> Boolean) {
-        noteIoExecutor.execute {
-            val success = try {
-                write()
-            } catch (e: Exception) {
-                showErrorToast(e)
-                false
-            }
-
-            runOnUiThread {
-                if (success && showSuccessToasts) {
-                    noteExportedSuccessfully(title)
-                }
-                callback?.invoke(success)
-            }
-        }
-    }
-
-    private fun noteExportedSuccessfully(title: String) {
-        val message = String.format(getString(R.string.note_exported_successfully), title)
-        toast(message)
+        updateBackCallback()
     }
 
     fun noteSavedSuccessfully(title: String) {
         if (config.displaySuccess) {
             val message = String.format(getString(R.string.note_saved_successfully), title)
             toast(message)
-        }
-    }
-
-    private fun printText() {
-        try {
-            val webView = WebView(this)
-            webView.webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = false
-
-                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                    super.onReceivedError(view, request, error)
-                    if (request.isForMainFrame) {
-                        toast(com.simplemobiletools.commons.R.string.unknown_error_occurred)
-                    }
-                }
-
-                override fun onPageFinished(view: WebView, url: String) {
-                    createWebPrintJob(view)
-                }
-            }
-
-            webView.loadData(getPrintableText().replace("#", "%23"), "text/plain", "UTF-8")
-        } catch (e: Exception) {
-            showErrorToast(e)
-        }
-    }
-
-    private fun createWebPrintJob(webView: WebView) {
-        val jobName = mCurrentNote.title
-        val printAdapter = webView.createPrintDocumentAdapter(jobName)
-
-        (getSystemService(Context.PRINT_SERVICE) as? PrintManager)?.apply {
-            try {
-                print(jobName, printAdapter, PrintAttributes.Builder().build())
-            } catch (e: IllegalStateException) {
-                showErrorToast(e)
-            }
         }
     }
 
@@ -1315,24 +630,28 @@ class MainActivity : SimpleActivity() {
         }
     }
 
+    // For print and share: checklists and counters have an empty line between the items
     private fun getPrintableText(): String {
+        val page = binding.viewPager.currentItem
         return when (mCurrentNote.type) {
             NoteType.TYPE_TEXT -> getCurrentNoteText() ?: ""
+            NoteType.TYPE_CHECKLIST -> getPagerAdapter().getNoteChecklistRawItems(page)?.joinToString("") { "${it.title}\n\n" } ?: ""
+            NoteType.TYPE_COUNTER -> getPagerAdapter().getNoteCounterRawItems(page)?.joinToString("") { "${it.title}: ${it.count}\n\n" } ?: ""
+        }
+    }
+
+    // A text note as it is, a checklist or counter with one item per line in on-screen order
+    private fun getTextToCopy(): String? {
+        val page = binding.viewPager.currentItem
+        return when (mCurrentNote.type) {
+            NoteType.TYPE_TEXT -> getCurrentNoteText()
             NoteType.TYPE_CHECKLIST -> {
-                var printableText = ""
-                getPagerAdapter().getNoteChecklistRawItems(binding.viewPager.currentItem)?.forEach {
-                    printableText += "${it.title}\n\n"
-                }
-                printableText
+                val items = getPagerAdapter().getNoteChecklistRawItems(page)?.filter { !it.isSectionHeader() }.orEmpty()
+                ChecklistItem.displayOrder(items, config.getChecklistSorting(mCurrentNote.id), config.moveDoneChecklistItems)
+                    .joinToString("\n") { it.title }
             }
 
-            NoteType.TYPE_COUNTER -> {
-                var printableText = ""
-                getPagerAdapter().getNoteCounterRawItems(binding.viewPager.currentItem)?.forEach {
-                    printableText += "${it.title}: ${it.count}\n\n"
-                }
-                printableText
-            }
+            NoteType.TYPE_COUNTER -> getPagerAdapter().getNoteCounterRawItems(page)?.joinToString("\n") { "${it.title}: ${it.count}" }
         }
     }
 
@@ -1514,88 +833,6 @@ class MainActivity : SimpleActivity() {
         return 0
     }
 
-    // Plain text to the clipboard: a text note as it is, a checklist or counter with one item per line in on-screen order
-    @SuppressLint("NewApi")
-    private fun copyNote() {
-        val text = when (mCurrentNote.type) {
-            NoteType.TYPE_TEXT -> getCurrentNoteText()
-            NoteType.TYPE_CHECKLIST -> {
-                val items = getPagerAdapter().getNoteChecklistRawItems(binding.viewPager.currentItem)?.filter { !it.isSectionHeader() }.orEmpty()
-                ChecklistItem.displayOrder(items, config.getChecklistSorting(mCurrentNote.id), config.moveDoneChecklistItems)
-                    .joinToString("\n") { it.title }
-            }
-
-            NoteType.TYPE_COUNTER -> getPagerAdapter().getNoteCounterRawItems(binding.viewPager.currentItem)
-                ?.joinToString("\n") { "${it.title}: ${it.count}" }
-        }
-
-        if (text.isNullOrEmpty()) {
-            toast(R.string.nothing_to_copy)
-            return
-        }
-
-        try {
-            val clip = ClipData.newPlainText(getString(R.string.app_launcher_name), text)
-            if (mCurrentNote.isLocked() && isNougatPlus()) {
-                // ClipDescription.EXTRA_IS_SENSITIVE: Android 13+ hides the text in its clipboard preview
-                clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
-            }
-            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
-            // Android 13+ shows its own confirmation
-            if (!isTiramisuPlus()) {
-                toast(R.string.note_copied)
-            }
-        } catch (e: Exception) {
-            // a very long note can be over the size limit of the clipboard
-            showErrorToast(e)
-        }
-    }
-
-    private fun shareText() {
-        val text = when (mCurrentNote.type) {
-            NoteType.TYPE_TEXT -> getCurrentNoteText()
-            else -> getPrintableText()
-        }
-        if (text.isNullOrEmpty()) {
-            toast(R.string.cannot_share_empty_text)
-            return
-        }
-
-        val res = resources
-        val shareTitle = res.getString(com.simplemobiletools.commons.R.string.share_via)
-        Intent().apply {
-            action = Intent.ACTION_SEND
-            putExtra(Intent.EXTRA_SUBJECT, mCurrentNote.title)
-            putExtra(Intent.EXTRA_TEXT, text)
-            type = "text/plain"
-            startActivity(Intent.createChooser(this, shareTitle))
-        }
-    }
-
-    @SuppressLint("NewApi")
-    private fun createShortcut() {
-        val manager = getSystemService(ShortcutManager::class.java)
-        if (manager.isRequestPinShortcutSupported) {
-            val note = mCurrentNote
-            val drawable = resources.getDrawable(R.drawable.shortcut_note).mutate()
-            val appIconColor = baseConfig.appIconColor
-            (drawable as LayerDrawable).findDrawableByLayerId(R.id.shortcut_plus_background).applyColorFilter(appIconColor)
-
-            val intent = Intent(this, SplashActivity::class.java)
-            intent.action = Intent.ACTION_VIEW
-            intent.putExtra(OPEN_NOTE_ID, note.id)
-            intent.flags = intent.flags or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY
-
-            val shortcut = ShortcutInfo.Builder(this, note.hashCode().toString())
-                .setShortLabel(mCurrentNote.title)
-                .setIcon(Icon.createWithBitmap(drawable.convertToBitmap()))
-                .setIntent(intent)
-                .build()
-
-            manager.requestPinShortcut(shortcut, null)
-        }
-    }
-
     private fun lockNote() {
         ConfirmationDialog(this, "", R.string.locking_warning, com.simplemobiletools.commons.R.string.ok, com.simplemobiletools.commons.R.string.cancel) {
             SecurityDialog(this, "", SHOW_ALL_TABS) { hash, type, success ->
@@ -1660,7 +897,7 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun toggleMarkdownPreview() {
-        (getCurrentFragment() as? tomato.notes.fragments.TextFragment)?.toggleMarkdownPreview()
+        currentTextFragment?.toggleMarkdownPreview()
         refreshMenuItems()
     }
 
@@ -1669,7 +906,7 @@ class MainActivity : SimpleActivity() {
             return
         }
 
-        tomato.notes.dialogs.EditTagsDialog(this, mCurrentNote) { updated ->
+        EditTagsDialog(this, mCurrentNote) { updated ->
             mCurrentNote.tags = updated.tags
             mNotes.firstOrNull { it.id == updated.id }?.tags = updated.tags
         }
@@ -1682,7 +919,7 @@ class MainActivity : SimpleActivity() {
 
     // hasUnsavedEdits is about the page that calls this; pages without a save button pass false
     fun currentNoteTextChanged(hasUnsavedEdits: Boolean, showUndo: Boolean, showRedo: Boolean) {
-        if (!isSearchActive) {
+        if (!searchBar.isActive) {
             var shouldRecreateMenu = false
             if (showUndo != showUndoButton) {
                 showUndoButton = showUndo
@@ -1696,7 +933,7 @@ class MainActivity : SimpleActivity() {
 
             if (!config.autosaveNotes) {
                 showSaveButton = hasUnsavedEdits
-                if (showSaveButton != saveNoteButton?.isVisible) {
+                if (showSaveButton != binding.mainToolbar.menu.findItem(R.id.save_note).isVisible) {
                     shouldRecreateMenu = true
                 }
             }

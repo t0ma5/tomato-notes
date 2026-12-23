@@ -27,16 +27,7 @@
         <com.simplemobiletools.commons.views.MyViewPager
             android:id="@+id/view_pager"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <androidx.viewpager.widget.PagerTabStrip
-                android:id="@+id/pager_tab_strip"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="top"
-                android:background="@null" />
-
-        </com.simplemobiletools.commons.views.MyViewPager>
+            android:layout_height="match_parent" />
     </LinearLayout>
 
     <LinearLayout
