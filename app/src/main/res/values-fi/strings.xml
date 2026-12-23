@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Siirrä tekemättömät kohdat muistilistasta ylimmäksi</string>
     <!-- Checklists -->
     <string name="checklist">Muistilista</string>
-    <string name="checklists">Merkattavat listat</string>
     <string name="add_new_checklist_items">Lisää uusia kohtia muistilistaan</string>
     <string name="checklist_is_empty">Muistilista on tyhjä</string>
     <string name="remove_done_items">Poista tehdyt kohdat</string>

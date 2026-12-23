@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Flytt utførte sjekklisteelementer til bunnen</string>
     <!-- Checklists -->
     <string name="checklist">Sjekkliste</string>
-    <string name="checklists">Sjekklister</string>
     <string name="add_new_checklist_items">Legg til nye sjekklisteelementer</string>
     <string name="checklist_is_empty">Sjekklisten er tom</string>
     <string name="remove_done_items">Fjern utførte elementer</string>

@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Tamamlanan yapılacak listesi ögelerini en alta taşı</string>
     <!-- Checklists -->
     <string name="checklist">Yapılacak listesi</string>
-    <string name="checklists">Yapılacak listeleri</string>
     <string name="add_new_checklist_items">Yeni yapılacak listesi ögeleri ekle</string>
     <string name="checklist_is_empty">Yapılacak listesi boş</string>
     <string name="remove_done_items">Tamamlanan ögeleri kaldır</string>

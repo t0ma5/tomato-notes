@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">نقل عناصر قائمة التحقق المنجزة إلى الأسفل</string>
     <!-- Checklists -->
     <string name="checklist">قائمة تدقيق</string>
-    <string name="checklists">قوائم</string>
     <string name="add_new_checklist_items">إضافة عناصر قائمة تدقيق جديدة</string>
     <string name="checklist_is_empty">قائمة التدقيق فارغة</string>
     <string name="remove_done_items">إزالة العناصر التي تم إنجازها</string>

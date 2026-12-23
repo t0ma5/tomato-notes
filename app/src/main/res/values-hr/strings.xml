@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Premjesti gotove stavke popisa na kraj</string>
     <!-- Checklists -->
     <string name="checklist">Popis zadataka</string>
-    <string name="checklists">Popisi zadataka</string>
     <string name="add_new_checklist_items">Dodaj novu stavku u popis zadataka</string>
     <string name="checklist_is_empty">Popis zadataka je prazan</string>
     <string name="remove_done_items">Ukloni gotove stavke</string>

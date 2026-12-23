@@ -55,7 +55,6 @@
     <string name="move_done_checklist_items">Na dno premaknite postavke kontrolnega seznama</string>
     <!-- Checklists -->
     <string name="checklist">Preverjanje</string>
-    <string name="checklists">Preverjanje seznamov</string>
     <string name="add_new_checklist_items">Dodajte nove zadeve na seznam</string>
     <string name="checklist_is_empty">Seznam kontrolni je prazen</string>
     <string name="remove_done_items">Odstranite opravljene elemente</string>

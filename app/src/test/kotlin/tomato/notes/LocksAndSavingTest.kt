@@ -31,6 +31,13 @@ class LocksAndSavingTest : NotesTest() {
     }
 
     @Test
+    fun tileShowsTheFirstSixLinesWithText() = inBackground {
+        val id = context.notesDB.insertOrUpdate(note("Long", "1\n\n2\n3\n4\n5\n6\n7"))
+
+        assertEquals(listOf("1", "2", "3", "4", "5", "6"), buildNotePreviews(context, context.notesDB.getNotes())[id])
+    }
+
+    @Test
     fun searchFindsALockedNoteByTitleOnly() = inBackground {
         context.notesDB.insertOrUpdate(note("Diary", "private words", protectionType = PROTECTION_FINGERPRINT))
         context.notesDB.insertOrUpdate(note("Open", "public words"))

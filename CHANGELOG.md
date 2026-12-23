@@ -15,6 +15,8 @@ Version 1.4 *(2026-12-24)*
  * The last note in the list scrolls clear of the add button
  * Dialogs and section headings follow Material 3
  * "Markdown preview" is now "Markdown view"
+ * Note tiles show up to six lines of text instead of four and have square corners
+ * The "Checklists" filter is now "Checklist"
  * Fixed a crash on Android 14 and older when moving checklist items to the top
  * Fixed a crash when exporting a note under a filename with % and a forbidden character
  * Unused phone and contact code from the shared library is removed

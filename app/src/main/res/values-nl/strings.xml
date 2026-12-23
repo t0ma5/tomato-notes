@@ -58,7 +58,6 @@
     <string name="move_done_checklist_items">Afgewerkte items naar onderen verplaatsen</string>
     <!-- Checklists -->
     <string name="checklist">Lijst</string>
-    <string name="checklists">Lijsten</string>
     <string name="add_new_checklist_items">Items toevoegen</string>
     <string name="checklist_is_empty">De lijst is leeg</string>
     <string name="remove_done_items">Afgeronde items wissen</string>

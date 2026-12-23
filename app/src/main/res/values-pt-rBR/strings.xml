@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Mover itens completos da lista de verificação para o final</string>
     <!-- Checklists -->
     <string name="checklist">Lista de verificação</string>
-    <string name="checklists">Listas de verificação</string>
     <string name="add_new_checklist_items">Adicionar novos itens à lista de verificação</string>
     <string name="checklist_is_empty">A lista de verificação está vazia</string>
     <string name="remove_done_items">Remover itens concluídos</string>

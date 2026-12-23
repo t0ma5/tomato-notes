@@ -6,7 +6,6 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
@@ -554,11 +553,9 @@ class NotesListActivity : SimpleActivity() {
     // While swiping, the uncovered space shows the action's color and icon under the card.
     private inner class NoteCardTouchCallback : ItemTouchHelper.Callback() {
         private val density = resources.displayMetrics.density
-        private val cornerRadius = 10 * density     // same as the card background, see applyNoteCardBackground
         private val iconSize = (24 * density).toInt()
         private val iconMargin = (20 * density).toInt()
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val rect = RectF()
         private val icons = HashMap<Pair<Int, Int>, Drawable>()
         private var orderChanged = false
 
@@ -626,8 +623,7 @@ class NotesListActivity : SimpleActivity() {
             super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
         }
 
-        // A rounded rect in the card's own bounds, clipped to the uncovered side plus one corner radius,
-        // so it also fills in behind the moving card's rounded corners
+        // Fills the part of the card's place that the moving card uncovers
         private fun drawSwipeBackground(c: Canvas, viewHolder: RecyclerView.ViewHolder, dX: Float) {
             val holder = viewHolder as? NotesListAdapter.ViewHolder ?: return
             val itemView = holder.itemView
@@ -645,13 +641,12 @@ class NotesListActivity : SimpleActivity() {
 
             c.save()
             if (isPin) {
-                c.clipRect(left, top, left + dX + cornerRadius, bottom)
+                c.clipRect(left, top, left + dX, bottom)
             } else {
-                c.clipRect(right + dX - cornerRadius, top, right, bottom)
+                c.clipRect(right + dX, top, right, bottom)
             }
             paint.color = color
-            rect.set(left, top, right, bottom)
-            c.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
+            c.drawRect(left, top, right, bottom, paint)
 
             val iconId = if (isPin) R.drawable.ic_pin_vector else com.simplemobiletools.commons.R.drawable.ic_delete_vector
             val iconColor = if (isPin) color.getContrastColor() else Color.WHITE

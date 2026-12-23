@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Kész ellenőrzőlista-elemek alulra helyezése</string>
     <!-- Checklists -->
     <string name="checklist">Ellenőrzőlista</string>
-    <string name="checklists">Ellenőrzőlisták</string>
     <string name="add_new_checklist_items">Új ellenőrzőlista-elemek hozzáadása</string>
     <string name="checklist_is_empty">Az ellenőrzőlista üres</string>
     <string name="remove_done_items">Kész elemek eltávolítása</string>

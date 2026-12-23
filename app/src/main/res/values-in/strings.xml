@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Pindah checklist yang belum selesai ke urutan atas</string>
     <!-- Checklists -->
     <string name="checklist">Daftar periksa</string>
-    <string name="checklists">Daftar periksa</string>
     <string name="add_new_checklist_items">Tambah item checklist baru</string>
     <string name="checklist_is_empty">Checklist kosong</string>
     <string name="remove_done_items">Hapus item yang sudah</string>

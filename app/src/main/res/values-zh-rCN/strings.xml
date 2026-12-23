@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">移动未完成的清单至顶端</string>
     <!-- Checklists -->
     <string name="checklist">清单</string>
-    <string name="checklists">清单</string>
     <string name="add_new_checklist_items">添加新的清单项目</string>
     <string name="checklist_is_empty">清单为空</string>
     <string name="remove_done_items">删除完成的项目</string>

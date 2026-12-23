@@ -58,7 +58,6 @@
 
     <!-- Checklists -->
     <string name="checklist">Danh sách kiểm tra</string>
-    <string name="checklists">Danh sách kiểm tra</string>
     <string name="add_new_checklist_items">Thêm các mục mới trong danh sách kiểm tra</string>
     <string name="checklist_is_empty">Danh sách kiểm tra trống</string>
     <string name="remove_done_items">Xóa các mục đã hoàn thành</string>

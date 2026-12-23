@@ -4,4 +4,5 @@
 * Copy text copies the whole note as plain text
 * Narrower, grouped menus that open below the top bar
 * Bigger recycle bin buttons, fewer icons above a note
+* Note tiles show six lines of text and have square corners
 * Fixed crashes when moving checklist items to the top and when exporting

@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">جابه‌جایی موارد انجام شده فهرست نشان‌دار به پایین</string>
     <!-- Checklists -->
     <string name="checklist">فهرست نشان‌دار</string>
-    <string name="checklists">Checklists</string>
     <string name="add_new_checklist_items">افزودن موارد به فهرست نشان‌دار</string>
     <string name="checklist_is_empty">فهرست نشان‌دار خالی است</string>
     <string name="remove_done_items">پاک کردن موارد انجام شده</string>

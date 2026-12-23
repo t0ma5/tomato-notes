@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Поміщати виконані позиції в кінець списку</string>
     <!-- Checklists -->
     <string name="checklist">Список</string>
-    <string name="checklists">Списки</string>
     <string name="add_new_checklist_items">Додати нові позиції у списку</string>
     <string name="checklist_is_empty">Список порожній</string>
     <string name="remove_done_items">Вилучати виконані позиції</string>

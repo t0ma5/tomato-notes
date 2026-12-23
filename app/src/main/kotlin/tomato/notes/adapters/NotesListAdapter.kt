@@ -80,7 +80,9 @@ class NotesListAdapter(
                 }
             }
             val previewLines = if (note.isLocked()) emptyList() else previews[note.id].orEmpty()
-            val previewViews = listOf(noteCardPreview1, noteCardPreview2, noteCardPreview3, noteCardPreview4)
+            val previewViews = listOf(
+                noteCardPreview1, noteCardPreview2, noteCardPreview3, noteCardPreview4, noteCardPreview5, noteCardPreview6
+            )
             noteCardPreviewHolder.beGoneIf(previewLines.isEmpty())
             previewViews.forEachIndexed { index, view ->
                 val line = previewLines.getOrNull(index)

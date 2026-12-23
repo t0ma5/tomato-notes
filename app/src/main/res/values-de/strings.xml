@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Erledigte Checklistenpunkte ans Ende verschieben</string>
     <!-- Checklists -->
     <string name="checklist">Checkliste</string>
-    <string name="checklists">Checklisten</string>
     <string name="add_new_checklist_items">Neue Checklistenpunkte hinzufügen</string>
     <string name="checklist_is_empty">Die Checkliste ist leer</string>
     <string name="remove_done_items">Erledigte Punkte entfernen</string>

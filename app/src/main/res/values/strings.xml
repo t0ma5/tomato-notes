@@ -101,7 +101,6 @@
 
     <!-- Checklists -->
     <string name="checklist">Checklist</string>
-    <string name="checklists">Checklists</string>
     <string name="add_new_checklist_items">Add new checklist items</string>
     <string name="checklist_is_empty">The checklist is empty</string>
     <string name="remove_done_items">Remove done items</string>

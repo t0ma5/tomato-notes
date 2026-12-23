@@ -55,7 +55,6 @@
     <string name="move_done_checklist_items">Померите готове ставке контролне листе на дно</string>
     <!-- Checklists -->
     <string name="checklist">Контролна листа</string>
-    <string name="checklists">Контролне листе</string>
     <string name="add_new_checklist_items">Додајте нове ставке контролне листе</string>
     <string name="checklist_is_empty">Контролна листа је празна</string>
     <string name="remove_done_items">Уклоните готове ставке</string>

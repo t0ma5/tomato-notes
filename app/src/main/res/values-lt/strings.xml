@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Move done checklist items to the bottom</string>
     <!-- Checklists -->
     <string name="checklist">Kontrolinis sąrašas</string>
-    <string name="checklists">Checklists</string>
     <string name="add_new_checklist_items">Pridėti naujus kontrolinio sąrašo objektus</string>
     <string name="checklist_is_empty">Kontrolinis sąršas tuščias</string>
     <string name="remove_done_items">Remove done items</string>

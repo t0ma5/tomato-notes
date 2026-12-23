@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Mutați elementele realizate din lista de verificare în partea de jos</string>
     <!-- Checklists -->
     <string name="checklist">Listă de verificare</string>
-    <string name="checklists">Liste de verificare</string>
     <string name="add_new_checklist_items">Adăugați noi elemente în lista de verificare</string>
     <string name="checklist_is_empty">Lista de verificare este goală</string>
     <string name="remove_done_items">Elimină elementele realizate</string>

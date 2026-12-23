@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Преместване на готовите елементи от контролния списък в долната част</string>
     <!-- Checklists -->
     <string name="checklist">Контролен списък</string>
-    <string name="checklists">Контролни списъци</string>
     <string name="add_new_checklist_items">Добавяне на нови елементи към контролен списък</string>
     <string name="checklist_is_empty">Контролният списък е празен</string>
     <string name="remove_done_items">Премахване на готови елементи</string>

@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Tööde loendis liiguta täidetud ülesanded loendi lõppu</string>
     <!-- Checklists -->
     <string name="checklist">Tööde loend</string>
-    <string name="checklists">Tööde loendid</string>
     <string name="add_new_checklist_items">Lisa tööde loendisse uued kirjed</string>
     <string name="checklist_is_empty">Tööde loend on tühi</string>
     <string name="remove_done_items">Kustuta tehtuks märgitud kirjed</string>

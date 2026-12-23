@@ -8,5 +8,6 @@
 6. **Calmer note bar** — At most three icons at the top of a note. New note and Open note moved into the menu.
 7. **Easier to tap** — Restore and Delete permanently in the recycle bin are bigger buttons with space between them. The last note in the list scrolls clear of the add button.
 8. **Material 3 look** — Dialog titles, dialog corners and section headings in Settings and About follow Material 3.
-9. **Two crashes fixed** — Moving checklist items to the top no longer crashes on Android 14 and older. Exporting a note under a filename with % and a forbidden character shows the error message instead of crashing.
-10. **Smaller app** — Unused phone and contact code from the shared library is gone.
+9. **More text on the tiles** — Note tiles on the home screen show up to six lines of text instead of four, and have square corners.
+10. **Two crashes fixed** — Moving checklist items to the top no longer crashes on Android 14 and older. Exporting a note under a filename with % and a forbidden character shows the error message instead of crashing.
+11. **Smaller app** — Unused phone and contact code from the shared library is gone.

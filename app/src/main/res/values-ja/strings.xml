@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">チェックリストの未完了リストを上に移動</string>
     <!-- Checklists -->
     <string name="checklist">チェックリスト</string>
-    <string name="checklists">チェックリスト</string>
     <string name="add_new_checklist_items">新しいチェックリスト項目を追加</string>
     <string name="checklist_is_empty">チェックリストが空です</string>
     <string name="remove_done_items">完了した項目を削除</string>

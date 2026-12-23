@@ -80,6 +80,28 @@
                     android:maxLines="1"
                     android:scrollHorizontally="true"
                     tools:text="Milk, bread and..." />
+
+                <TextView
+                    android:id="@+id/note_card_preview_5"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lines="1"
+                    android:maxLines="1"
+                    android:scrollHorizontally="true"
+                    tools:text="Milk, bread and..." />
+
+                <TextView
+                    android:id="@+id/note_card_preview_6"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lines="1"
+                    android:maxLines="1"
+                    android:scrollHorizontally="true"
+                    tools:text="Milk, bread and..." />
             </LinearLayout>
         </LinearLayout>
 

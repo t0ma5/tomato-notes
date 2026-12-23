@@ -12,7 +12,7 @@ import tomato.notes.models.Note
 import tomato.notes.models.NoteType
 import java.lang.reflect.Type
 
-private const val PREVIEW_LINE_COUNT = 4
+private const val PREVIEW_LINE_COUNT = 6
 
 // Gson is thread-safe, so the previews and the search share one instance instead of creating one per note
 internal val notesGson = Gson()

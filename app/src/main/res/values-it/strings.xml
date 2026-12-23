@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Sposta gli elementi non spuntati in cima</string>
     <!-- Checklists -->
     <string name="checklist">Scaletta</string>
-    <string name="checklists">Liste di controllo</string>
     <string name="add_new_checklist_items">Aggiungi nuovi elementi</string>
     <string name="checklist_is_empty">La scaletta è vuota</string>
     <string name="remove_done_items">Rimuovi gli elementi finiti</string>

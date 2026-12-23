@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Перамяшчаць выкананыя пункты ў канец кантрольнага спіса</string>
     <!-- Checklists -->
     <string name="checklist">Кантрольны спіс</string>
-    <string name="checklists">Кантрольныя спісы</string>
     <string name="add_new_checklist_items">Дадаць пункты ў кантрольны спіс</string>
     <string name="checklist_is_empty">Кантрольны спіс пусты</string>
     <string name="remove_done_items">Выдаліць выкананыя пункты</string>

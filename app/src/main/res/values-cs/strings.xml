@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Přesunout splněné položky seznamu dospodu</string>
     <!-- Checklists -->
     <string name="checklist">Seznam položek</string>
-    <string name="checklists">Seznamy položek</string>
     <string name="add_new_checklist_items">Přidat do seznamu nové položky</string>
     <string name="checklist_is_empty">Seznam položek je prázdný</string>
     <string name="remove_done_items">Odstranit splněné položky seznamu</string>

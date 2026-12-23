@@ -111,11 +111,9 @@ fun View.applyNoteCardBackground() {
     } else {
         context.resources.getColor(R.color.note_card_stroke, context.theme)
     }
-    val radius = 10 * resources.displayMetrics.density
     background = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         setColor(surface)
-        cornerRadius = radius
         setStroke((1 * resources.displayMetrics.density).toInt().coerceAtLeast(1), stroke)
     }
 }

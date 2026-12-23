@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Flytta slutförda checklisteobjekt längst ned</string>
     <!-- Checklists -->
     <string name="checklist">Checklista</string>
-    <string name="checklists">Checklistor</string>
     <string name="add_new_checklist_items">Lägg till nya checklisteobjekt</string>
     <string name="checklist_is_empty">Checklistan är tom</string>
     <string name="remove_done_items">Ta bort slutförda</string>

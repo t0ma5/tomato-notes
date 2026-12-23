@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Mou els elements fets de la llista de comprovació a la part inferior</string>
     <!-- Checklists -->
     <string name="checklist">Llista de comprovació</string>
-    <string name="checklists">Llistes de comprovació</string>
     <string name="add_new_checklist_items">Afegeix elements nous de la llista de comprovació</string>
     <string name="checklist_is_empty">La llista de comprovació és buida</string>
     <string name="remove_done_items">Elimina els elements fets</string>

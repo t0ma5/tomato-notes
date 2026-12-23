@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">Przesuwaj na dół wykonane elementy listy kontrolnej</string>
     <!-- Checklists -->
     <string name="checklist">Lista kontrolna</string>
-    <string name="checklists">Listy kontrolne</string>
     <string name="add_new_checklist_items">Dodaj nowe elementy listy kontrolnej</string>
     <string name="checklist_is_empty">Lista kontrolna jest pusta</string>
     <string name="remove_done_items">Usuń wykonane elementy</string>

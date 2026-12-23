@@ -59,7 +59,6 @@
     <string name="move_done_checklist_items">ย้ายรายการตรวจสอบที่เรียบร้อยไปไว้ด้านล่าง</string>
     <!-- Checklists -->
     <string name="checklist">รายการตรวจสอบ</string>
-    <string name="checklists">รายการตรวจสอบ</string>
     <string name="add_new_checklist_items">เพิ่มรายการตรวจสอบใหม่</string>
     <string name="checklist_is_empty">รายการตรวจนั้นว่างเปล่า</string>
     <string name="remove_done_items">ลบของที่เรียบร้อยแล้ว</string>

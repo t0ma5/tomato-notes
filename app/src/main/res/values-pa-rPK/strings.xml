@@ -55,7 +55,6 @@
     <string name="move_done_checklist_items">چیک‌لِسٹ دے پورن حصے نوں ہیٹھاں لے جاؤ</string>
     <!-- Checklists -->
     <string name="checklist">چیک‌لسٹ</string>
-    <string name="checklists">چیک‌لسٹاں</string>
     <string name="add_new_checklist_items">چیک‌لِسٹ وچ نویں حصے پایو</string>
     <string name="checklist_is_empty">چیک‌لِسٹ وچ نوٹ کوئی نہیں</string>
     <string name="remove_done_items">کیٹیاں ائیٹماں نوں ہٹاؤ</string>
