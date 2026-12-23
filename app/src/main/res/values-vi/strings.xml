@@ -4,14 +4,11 @@
     <string name="app_launcher_name">Ghi Chú</string>
     <string name="widget_config">Cảm ơn bạn đã sử dụng Simple Notes. \nĐể có các ứng dụng đơn giản hơn, vui lòng truy cập SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Không thể chia sẻ văn bản trống</string>
-    <string name="simple_note">Ghi chú Đơn giản</string>
     <string name="new_note">Thêm ghi chú mới</string>
     <string name="no_title">Vui lòng đặt tên cho ghi chú của bạn</string>
     <string name="title_taken">Một ghi chú với tiêu đề đó đã tồn tại</string>
     <string name="open_note">Ghi chú mở</string>
-    <string name="delete_note">Xóa ghi chú</string>
     <string name="delete_note_prompt_message">Bạn có chắc chắn muốn xóa ghi chú \"%s\" không?</string>
-    <string name="pick_a_note">Chọn một ghi chú</string>
     <string name="rename_note">Đổi tên ghi chú</string>
     <string name="general_note">Lưu ý chung</string>
     <string name="create_new_note">Tạo ghi chú mới</string>
@@ -21,8 +18,6 @@
     <string name="show_note_title">Hiển thị tiêu đề ghi chú</string>
     <string name="new_note_type">Loại ghi chú mới:</string>
     <string name="text_note">Ghi chú văn bản</string>
-    <string name="lock_note">Khóa ghi chú</string>
-    <string name="unlock_note">Mở khóa ghi chú</string>
     <string name="unlock_notes">Unlock notes</string>
     <string name="found_locked_notes_info">The following notes are locked. You can either unlock them one by one or skip exporting them.</string>
     <string name="note_content_locked">Nội dung của ghi chú đã bị khóa.</string>
@@ -50,7 +45,6 @@
     <string name="monospaced_font">Sử dụng phông chữ monospaced</string>
     <string name="show_keyboard">Hiển thị bàn phím khi khởi động</string>
     <string name="show_word_count">Hiển thị số lượng từ</string>
-    <string name="show_character_count">Hiển thị số lượng ký tự</string>
     <string name="alignment">Căn chỉnh</string>
     <string name="left">Left</string>
     <string name="center">Trung tâm</string>
@@ -61,12 +55,10 @@
     <string name="enable_line_wrap">Bật gói dòng</string>
     <string name="use_incognito_mode">Sử dụng chế độ Ẩn danh của bàn phím</string>
     <string name="move_done_checklist_items">Di chuyển các mục trong danh sách kiểm tra đã hoàn thành xuống dưới cùng</string>
-    <string name="add_new_checklist_items_top">Thêm các mục mới trong danh sách kiểm tra ở trên cùng</string>
 
     <!-- Checklists -->
     <string name="checklist">Danh sách kiểm tra</string>
     <string name="checklists">Danh sách kiểm tra</string>
-    <string name="add_new_checklist_item">Thêm một mục mới trong danh sách kiểm tra</string>
     <string name="add_new_checklist_items">Thêm các mục mới trong danh sách kiểm tra</string>
     <string name="checklist_is_empty">Danh sách kiểm tra trống</string>
     <string name="remove_done_items">Xóa các mục đã hoàn thành</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Nhập thư mục</string>
     <string name="export_notes">Xuất tất cả các ghi chú</string>
     <string name="import_notes">Nhập ghi chú</string>
-    <string name="import_notes_pro">Nhập ghi chú (Bản trả phí)</string>
 
     <!-- FAQ -->
     <string name="faq_1_title">Làm cách nào để thay đổi màu tiện ích?</string>

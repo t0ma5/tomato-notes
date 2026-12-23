@@ -5,14 +5,11 @@
     <string name="widget_config">Děkujeme za používání Jednoduchých poznámek.
 \nPro více jednoduchých aplikací, prosím, navštivte SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Nelze sdílet prázdný text</string>
-    <string name="simple_note">Jednoduchá poznámka</string>
     <string name="new_note">Přidat novou poznámku</string>
     <string name="no_title">Prosím, pojmenujte poznámku</string>
     <string name="title_taken">Poznámka s tímto názvem již existuje</string>
     <string name="open_note">Otevřít poznámku</string>
-    <string name="delete_note">Odstranit poznámku</string>
     <string name="delete_note_prompt_message">Opravdu chcete smazat poznámku „%s“\?</string>
-    <string name="pick_a_note">Zvolte poznámku</string>
     <string name="rename_note">Přejmenovat poznámku</string>
     <string name="general_note">Všeobecná poznámka</string>
     <string name="create_new_note">Vytvořit novou poznámku</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Zobrazit název poznámky</string>
     <string name="new_note_type">Typ nové poznámky:</string>
     <string name="text_note">Textová poznámka</string>
-    <string name="lock_note">Zamknout poznámku</string>
-    <string name="unlock_note">Odemknout poznámku</string>
     <string name="unlock_notes">Odemknout poznámky</string>
     <string name="found_locked_notes_info">Následující poznámky jsou uzamčené. Můžete je buď jednu po druhé odemknout a nebo přeskočit jejich exportování.</string>
     <string name="note_content_locked">Obsah této poznámky je uzamčen.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Použít neproporcionální písmo</string>
     <string name="show_keyboard">Zobrazit klávesnici po spuštění</string>
     <string name="show_word_count">Zobrazit počítadlo slov</string>
-    <string name="show_character_count">Zobrazit počítadlo znaků</string>
     <string name="alignment">Zarovnání</string>
     <string name="left">Vlevo</string>
     <string name="center">Uprostřed</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Povolit zalamování řádků</string>
     <string name="use_incognito_mode">Použít „inkognito mód“ klávesnic</string>
     <string name="move_done_checklist_items">Přesunout splněné položky seznamu dospodu</string>
-    <string name="add_new_checklist_items_top">Přidávat nové položky seznamu nahoru</string>
     <!-- Checklists -->
     <string name="checklist">Seznam položek</string>
     <string name="checklists">Seznamy položek</string>
-    <string name="add_new_checklist_item">Přidat do seznamu novou položku</string>
     <string name="add_new_checklist_items">Přidat do seznamu nové položky</string>
     <string name="checklist_is_empty">Seznam položek je prázdný</string>
     <string name="remove_done_items">Odstranit splněné položky seznamu</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Importovat složku</string>
     <string name="export_notes">Exportovat poznámky</string>
     <string name="import_notes">Importovat poznámky</string>
-    <string name="import_notes_pro">Importovat poznámky (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Jak mohu změnit barvu widgetů\?</string>
     <string name="faq_1_text">V případě, že máte pouze 1 aktivní widget, můžete jej buď znovu vytvořit, nebo použít tlačítko v nastavení aplikace na změnu barvy. Pokud máte widgetů víc, tlačítko v nastavení aplikace zmizí. Protože aplikace podporuje různé barvy pro každý widget, budete muset znovu vytvořit ten widget, jehož barvy chcete změnit.</string>

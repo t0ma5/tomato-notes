@@ -5,14 +5,11 @@
     <string name="widget_config">Σας ευχαριστούμε που χρησιμοποιείτε τις Απλές σημειώσεις.
 \nΓια άλλες Απλές εφαρμογές, επισκεφθείτε το SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Αδύνατη η κοινή χρήση κενού κειμένου</string>
-    <string name="simple_note">Απλή Σημείωση</string>
     <string name="new_note">Προσθήκη νέας σημείωσης</string>
     <string name="no_title">Δώστε όνομα στη σημείωσή σας</string>
     <string name="title_taken">Υπάρχει ήδη μια σημείωση με αυτόν τον τίτλο</string>
     <string name="open_note">Άνοιγμα σημείωσης</string>
-    <string name="delete_note">Διαγραφή σημείωσης</string>
     <string name="delete_note_prompt_message">Είστε βέβαιοι ότι θέλετε να διαγράψετε τη σημείωση \"%s\";</string>
-    <string name="pick_a_note">Επιλέξτε σημείωση</string>
     <string name="rename_note">Μετονομασία σημείωσης</string>
     <string name="general_note">Γενική σημείωση</string>
     <string name="create_new_note">Δημιουργία νέας σημείωσης</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Εμφάνιση τίτλου σημείωσης</string>
     <string name="new_note_type">Νέος τύπος σημείωσης:</string>
     <string name="text_note">Σημείωση κειμένου</string>
-    <string name="lock_note">Κλείδωμα Σημείωσης</string>
-    <string name="unlock_note">Ξεκλείδωμα Σημείωσης</string>
     <string name="unlock_notes">Ξεκλείδωμα Σημειώσεων</string>
     <string name="found_locked_notes_info">Οι ακόλουθες σημειώσεις είναι κλειδωμένες. Μπορείτε είτε να τις ξεκλειδώσετε μία προς μία είτε να παραλείψετε την εξαγωγή τους.</string>
     <string name="note_content_locked">Το περιεχόμενο των σημειώσεων είναι κλειδωμένο.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Χρήση μονοδιάστατης γραμματοσειράς</string>
     <string name="show_keyboard">Εμφάνιση πληκτρολογίου κατά την εκκίνηση</string>
     <string name="show_word_count">Εμφάνιση καταμέτρησης λέξεων</string>
-    <string name="show_character_count">Εμφάνιση αριθμού χαρακτήρων</string>
     <string name="alignment">Στοίχιση</string>
     <string name="left">Αριστερά</string>
     <string name="center">Κέντρο</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Ενεργοποίηση αναδίπλωσης γραμμής</string>
     <string name="use_incognito_mode">Χρήση λειτουργίας πληκτ/γιου Incognito</string>
     <string name="move_done_checklist_items">Μετακίνηση ανεπιτυχών λίστας ελέγχου στην κορυφή</string>
-    <string name="add_new_checklist_items_top">Προσθήκη νέων στοιχείων λίστας ελέγχου στην κορυφή</string>
     <!-- Checklists -->
     <string name="checklist">Λίστα ελέγχου</string>
     <string name="checklists">Λίστες ελέγχου</string>
-    <string name="add_new_checklist_item">Προσθήκη νέου στοιχείου λίστας ελέγχου</string>
     <string name="add_new_checklist_items">Προσθήκη νέων στοιχείων λίστας ελέγχου</string>
     <string name="checklist_is_empty">Η λίστα ελέγχου είναι κενή</string>
     <string name="remove_done_items">Κατάργηση ολοκληρωμένων στοιχείων</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Εισαγωγή φακέλου</string>
     <string name="export_notes">Εξαγωγή όλων των σημειώσεων</string>
     <string name="import_notes">Εισαγωγή σημειώσεων</string>
-    <string name="import_notes_pro">Εισαγωγή σημειώσεων (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Πώς μπορώ να αλλάξω το χρώμα των γραφικών στοιχείων;</string>
     <string name="faq_1_text">Σε περίπτωση που έχετε μόνο 1 ενεργό Γραφικό στοιχείο, μπορείτε να το δημιουργήσετε εκ νέου ή να χρησιμοποιήσετε το κουμπί στις ρυθμίσεις της εφαρμογής για να το προσαρμόσετε. Αν έχετε πολλά ενεργά , το κουμπί στις ρυθμίσεις της εφαρμογής δεν θα είναι διαθέσιμο. Καθώς η εφαρμογή υποστηρίζει προσαρμογή χρώματος ανά Γραφικό στοιχείο, θα πρέπει να το δημιουργήσετε ξανά αυτό που θέλετε να προσαρμόσετε.</string>

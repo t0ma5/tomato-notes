@@ -4,14 +4,11 @@
     <string name="app_launcher_name">Напомене</string>
     <string name="widget_config">Хвала вам што користите Једноставне белешке.\nЗа једноставније апликације посетите SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Не можете да делите празан текст</string>
-    <string name="simple_note">Симпле Нотес</string>
     <string name="new_note">Додајте нову белешку</string>
     <string name="no_title">Молимо да наведете своју белешку</string>
     <string name="title_taken">Белешка са тим насловом већ постоји</string>
     <string name="open_note">Отвори белешку</string>
-    <string name="delete_note">Избриши белешку</string>
     <string name="delete_note_prompt_message">Да ли сте сигурни да желите да избришете белешку \"%s\"\?</string>
-    <string name="pick_a_note">Изаберите белешку</string>
     <string name="rename_note">Преименуј белешку</string>
     <string name="general_note">Општа напомена</string>
     <string name="create_new_note">Направите нову белешку</string>
@@ -21,8 +18,6 @@
     <string name="show_note_title">Прикажи наслов белешке</string>
     <string name="new_note_type">Нова врста белешке:</string>
     <string name="text_note">Текст напомене</string>
-    <string name="lock_note">Закључај белешку</string>
-    <string name="unlock_note">Откључај белешку</string>
     <string name="unlock_notes">Unlock notes</string>
     <string name="found_locked_notes_info">The following notes are locked. You can either unlock them one by one or skip exporting them.</string>
     <string name="note_content_locked">Садржај белешки је закључан.</string>
@@ -48,7 +43,6 @@
     <string name="monospaced_font">Користите једноразредни фонт</string>
     <string name="show_keyboard">Прикажи тастатуру при покретању</string>
     <string name="show_word_count">Прикажи број речи</string>
-    <string name="show_character_count">Прикажи број знакова</string>
     <string name="alignment">Поравнање</string>
     <string name="left">Лево</string>
     <string name="center">Центар</string>
@@ -59,11 +53,9 @@
     <string name="enable_line_wrap">Омогући преламање линија</string>
     <string name="use_incognito_mode">Користите анонимни режим тастатура</string>
     <string name="move_done_checklist_items">Померите готове ставке контролне листе на дно</string>
-    <string name="add_new_checklist_items_top">Додајте нове ставке контролне листе на врх</string>
     <!-- Checklists -->
     <string name="checklist">Контролна листа</string>
     <string name="checklists">Контролне листе</string>
-    <string name="add_new_checklist_item">Додајте нову ставку контролне листе</string>
     <string name="add_new_checklist_items">Додајте нове ставке контролне листе</string>
     <string name="checklist_is_empty">Контролна листа је празна</string>
     <string name="remove_done_items">Уклоните готове ставке</string>
@@ -72,7 +64,6 @@
     <string name="import_folder">Увоз фолдера</string>
     <string name="export_notes">Извези све белешке</string>
     <string name="import_notes">Увезите белешке</string>
-    <string name="import_notes_pro">Увезите белешке (Про)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Како могу да променим боју виџета\?</string>
     <string name="faq_1_text">У случају да имате само 1 активан виџет, можете га поново креирати или користити дугме у подешавањима апликације да бисте га прилагодили. Ако имате више активних виџета, дугме у подешавањима апликације неће бити доступно. Пошто апликација подржава прилагођавање боја по виџету, мораћете поново да креирате виџет који желите да прилагодите.</string>

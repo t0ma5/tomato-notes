@@ -5,14 +5,11 @@
     <string name="widget_config">シンプルメモのご利用ありがとうございます。
 \n他のシンプルアプリは SimpleMobileTools.com をご覧ください。</string>
     <string name="cannot_share_empty_text">空のテキストは共有できません</string>
-    <string name="simple_note">シンプル メモ</string>
     <string name="new_note">新しいメモを追加</string>
     <string name="no_title">メモに名前をつけてください</string>
     <string name="title_taken">そのタイトルのメモはすでに存在します</string>
     <string name="open_note">メモを開く</string>
-    <string name="delete_note">メモを削除</string>
     <string name="delete_note_prompt_message">メモ \"%s\" を削除してもよろしいですか？</string>
-    <string name="pick_a_note">メモを選択</string>
     <string name="rename_note">メモの名前を変更</string>
     <string name="general_note">全般メモ</string>
     <string name="create_new_note">新しいメモを作成</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">メモのタイトルを表示</string>
     <string name="new_note_type">新しいメモの種類:</string>
     <string name="text_note">テキストメモ</string>
-    <string name="lock_note">メモをロック</string>
-    <string name="unlock_note">メモのロックを解除</string>
     <string name="unlock_notes">Unlock notes</string>
     <string name="found_locked_notes_info">The following notes are locked. You can either unlock them one by one or skip exporting them.</string>
     <string name="note_content_locked">メモの内容がロックされています。</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">等幅フォントを使用する</string>
     <string name="show_keyboard">起動時にキーボードを表示する</string>
     <string name="show_word_count">単語数を表示する</string>
-    <string name="show_character_count">文字カウントを表示</string>
     <string name="alignment">配置</string>
     <string name="left">左</string>
     <string name="center">中央</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">行の折り返しを有効にする</string>
     <string name="use_incognito_mode">キーボードのシークレットモードを使用する</string>
     <string name="move_done_checklist_items">チェックリストの未完了リストを上に移動</string>
-    <string name="add_new_checklist_items_top">新しいチェックリスト項目を上部に追加</string>
     <!-- Checklists -->
     <string name="checklist">チェックリスト</string>
     <string name="checklists">チェックリスト</string>
-    <string name="add_new_checklist_item">新しいチェックリスト項目を追加</string>
     <string name="add_new_checklist_items">新しいチェックリスト項目を追加</string>
     <string name="checklist_is_empty">チェックリストが空です</string>
     <string name="remove_done_items">完了した項目を削除</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">フォルダからインポート</string>
     <string name="export_notes">メモをすべてエクスポート</string>
     <string name="import_notes">メモをインポート</string>
-    <string name="import_notes_pro">メモをインポート (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">ウィジェットの色はどうやって変更出来ますか？</string>
     <string name="faq_1_text">アクティブなウィジェットが一つしかない場合、ウィジェットを再作成するか、アプリ設定内のボタンを押してカスタマイズ出来ます。アクティブなウィジェットが複数ある場合、アプリ設定内のボタンは使用出来ません。アプリはウィジェットごとの色のカスタマイズをサポートしているので、カスタマイズしたいウィジェットは再作成する必要があります。</string>

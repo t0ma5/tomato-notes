@@ -5,14 +5,11 @@
     <string name="widget_config">Basit Notlar\'ı kullandığınız için teşekkürler.
 \nDaha fazla basit uygulamalar için lütfen SimpleMobileTools.com adresini ziyaret edin.</string>
     <string name="cannot_share_empty_text">Boş metin paylaşılamaz</string>
-    <string name="simple_note">Basit Not</string>
     <string name="new_note">Yeni not ekle</string>
     <string name="no_title">Lütfen notunuzu adlandırın</string>
     <string name="title_taken">Bu başlığa sahip bir not zaten mevcut</string>
     <string name="open_note">Notu aç</string>
-    <string name="delete_note">Notu sil</string>
     <string name="delete_note_prompt_message">\"%s\" notunu silmek istediğinizden emin misiniz\?</string>
-    <string name="pick_a_note">Not seç</string>
     <string name="rename_note">Notu yeniden adlandır</string>
     <string name="general_note">Genel not</string>
     <string name="create_new_note">Yeni not oluştur</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Not başlığını göster</string>
     <string name="new_note_type">Yeni not türü:</string>
     <string name="text_note">Metin notu</string>
-    <string name="lock_note">Notu kilitle</string>
-    <string name="unlock_note">Notun kilidini aç</string>
     <string name="unlock_notes">Notların kilidini aç</string>
     <string name="found_locked_notes_info">Aşağıdaki notlar kilitli. Bunların kilidini tek tek açabilir veya dışa aktarmayı atlayabilirsiniz.</string>
     <string name="note_content_locked">Notların içeriği kilitlendi.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Sabit genişlikli yazı tipi kullan</string>
     <string name="show_keyboard">Başlangıçta klavyeyi göster</string>
     <string name="show_word_count">Kelime sayısını göster</string>
-    <string name="show_character_count">Karakter sayısını göster</string>
     <string name="alignment">Hizalama</string>
     <string name="left">Sola</string>
     <string name="center">Ortaya</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Sözcük kaydırmayı etkinleştir</string>
     <string name="use_incognito_mode">Klavyelerin Gizli modunu kullan</string>
     <string name="move_done_checklist_items">Tamamlanan yapılacak listesi ögelerini en alta taşı</string>
-    <string name="add_new_checklist_items_top">Yeni yapılacak listesi ögelerini en üste taşı</string>
     <!-- Checklists -->
     <string name="checklist">Yapılacak listesi</string>
     <string name="checklists">Yapılacak listeleri</string>
-    <string name="add_new_checklist_item">Yeni bir yapılacak listesi ögesi ekle</string>
     <string name="add_new_checklist_items">Yeni yapılacak listesi ögeleri ekle</string>
     <string name="checklist_is_empty">Yapılacak listesi boş</string>
     <string name="remove_done_items">Tamamlanan ögeleri kaldır</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Klasörü içe aktar</string>
     <string name="export_notes">Notları dışa aktar</string>
     <string name="import_notes">Notları içe aktar</string>
-    <string name="import_notes_pro">Notları içe aktar (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Widget rengini nasıl değiştirebilirim\?</string>
     <string name="faq_1_text">Yalnızca 1 etkin widget\'ınız varsa, yeniden oluşturabilir veya özelleştirmek için uygulama ayarlarındaki düğmeyi kullanabilirsiniz. Birden fazla etkin widget\'ınız varsa, uygulama ayarlarındaki düğme kullanılamaz. Uygulama, widget başına renk özelleştirmeyi desteklediğinden, özelleştirmek istediğiniz widget\'ı yeniden oluşturmanız gerekir.</string>

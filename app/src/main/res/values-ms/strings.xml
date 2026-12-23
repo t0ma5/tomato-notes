@@ -5,14 +5,11 @@
     <string name="widget_config">Thank you for using Simple Notes.
 \nFor more simple apps please visit SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Cannot share empty text</string>
-    <string name="simple_note">Simple Note</string>
     <string name="new_note">Add a new note</string>
     <string name="no_title">Please name your note</string>
     <string name="title_taken">A note with that title already exists</string>
     <string name="open_note">Open note</string>
-    <string name="delete_note">Delete note</string>
     <string name="delete_note_prompt_message">Are you sure you want to delete note \"%s\"\?</string>
-    <string name="pick_a_note">Pick a note</string>
     <string name="rename_note">Rename note</string>
     <string name="general_note">General note</string>
     <string name="create_new_note">Create a new note</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Show note title</string>
     <string name="new_note_type">New note type:</string>
     <string name="text_note">Text note</string>
-    <string name="lock_note">Lock note</string>
-    <string name="unlock_note">Unlock note</string>
     <string name="unlock_notes">Unlock notes</string>
     <string name="found_locked_notes_info">The following notes are locked. You can either unlock them one by one or skip exporting them.</string>
     <string name="note_content_locked">The notes\' content is locked.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Use monospaced font</string>
     <string name="show_keyboard">Show keyboard on startup</string>
     <string name="show_word_count">Show word count</string>
-    <string name="show_character_count">Show character count</string>
     <string name="alignment">Alignment</string>
     <string name="left">Left</string>
     <string name="center">Center</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Enable line wrap</string>
     <string name="use_incognito_mode">Use Incognito mode of keyboards</string>
     <string name="move_done_checklist_items">Move done checklist items to the bottom</string>
-    <string name="add_new_checklist_items_top">Add new checklist items at the top</string>
     <!-- Checklists -->
     <string name="checklist">Checklist</string>
     <string name="checklists">Checklists</string>
-    <string name="add_new_checklist_item">Add a new checklist item</string>
     <string name="add_new_checklist_items">Add new checklist items</string>
     <string name="checklist_is_empty">The checklist is empty</string>
     <string name="remove_done_items">Remove done items</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Import folder</string>
     <string name="export_notes">Export notes</string>
     <string name="import_notes">Import notes</string>
-    <string name="import_notes_pro">Import notes (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">How can I change the widgets color\?</string>
     <string name="faq_1_text">In case you have only 1 active widget, you can either recreate it, or use the button in the app settings for customizing it. If you have multiple active widgets, the button in the app settings will not be available. As the app supports color customization per-widget, you will have to recreate the widget that you want to customize.</string>

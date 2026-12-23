@@ -1,0 +1,31 @@
+version: 2
+# One grouped pull request a month per folder, so updates don't pile up. Simple-Commons is a build of its own.
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      app:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: gradle
+    directory: /Simple-Commons
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      commons:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ["*"]

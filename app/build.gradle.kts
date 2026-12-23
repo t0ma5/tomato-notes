@@ -93,6 +93,7 @@ android {
 
     sourceSets {
         getByName("main").java.srcDirs("src/main/kotlin")
+        getByName("test").java.srcDirs("src/test/kotlin")
     }
 
     compileOptions {
@@ -105,7 +106,14 @@ android {
 
     lint {
         checkReleaseBuilds = false
-        abortOnError = false
+        // Issues from before lint ran on GitHub; to renew the file: ./gradlew updateLintBaselineCoreDebug
+        baseline = file("lint-baseline.xml")
+        // Community translations are often incomplete
+        disable += "MissingTranslation"
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -125,6 +133,10 @@ dependencies {
 
     implementation(libs.bundles.room)
     ksp(libs.androidx.room.compiler)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }
 
 tasks.withType<KotlinCompile>().configureEach {

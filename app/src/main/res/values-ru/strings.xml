@@ -5,14 +5,11 @@
     <string name="widget_config">Благодарим вас за использование \"Простых заметок\".
 \nБольше простых приложений вы можете найти на SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Нельзя поделиться пустым текстом</string>
-    <string name="simple_note">Простая заметка</string>
     <string name="new_note">Добавить новую заметку</string>
     <string name="no_title">Пожалуйста, назовите заметку</string>
     <string name="title_taken">Заметка с таким названием уже существует</string>
     <string name="open_note">Открыть заметку</string>
-    <string name="delete_note">Удалить заметку</string>
     <string name="delete_note_prompt_message">Удалить заметку \"%s\"\?</string>
-    <string name="pick_a_note">Выберите заметку</string>
     <string name="rename_note">Переименовать заметку</string>
     <string name="general_note">Общая заметка</string>
     <string name="create_new_note">Новая заметка</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Показывать название заметки</string>
     <string name="new_note_type">Тип новой заметки:</string>
     <string name="text_note">Текстовая заметка</string>
-    <string name="lock_note">Блокировать заметку</string>
-    <string name="unlock_note">Разблокировать заметку</string>
     <string name="unlock_notes">Разблокировать заметки</string>
     <string name="found_locked_notes_info">Следующие заметки заблокированы. Вы можете либо разблокировать их по одной, либо не включать в экспорт.</string>
     <string name="note_content_locked">Содержимое заметки заблокировано.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Использовать моноширинный шрифт</string>
     <string name="show_keyboard">Показывать клавиатуру при запуске</string>
     <string name="show_word_count">Показывать количество слов</string>
-    <string name="show_character_count">Показывать количество символов</string>
     <string name="alignment">Выравнивание</string>
     <string name="left">По левому краю</string>
     <string name="center">По центру</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Переносить строки</string>
     <string name="use_incognito_mode">Использовать режим инкогнито для клавиатур</string>
     <string name="move_done_checklist_items">Перемещать выполненные позиции в конец списка</string>
-    <string name="add_new_checklist_items_top">Добавлять новые позиции в начало списка</string>
     <!-- Checklists -->
     <string name="checklist">Список</string>
     <string name="checklists">Списки</string>
-    <string name="add_new_checklist_item">Добавить позицию в список</string>
     <string name="add_new_checklist_items">Добавить позиции в список</string>
     <string name="checklist_is_empty">Список пуст</string>
     <string name="remove_done_items">Удалить выполненные позиции</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Импортировать папку</string>
     <string name="export_notes">Экспортировать заметки</string>
     <string name="import_notes">Импортировать заметки</string>
-    <string name="import_notes_pro">Импортировать заметки (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Как я могу изменить цвет виджета\?</string>
     <string name="faq_1_text">Если у вас только 1 активный виджет, вы можете либо пересоздать его, либо использовать кнопку в настройках приложения. Если у вас несколько активных виджетов, кнопка в настройках будет недоступна. Поскольку приложение поддерживает настройку цвета для каждого виджета, вам придётся пересоздать виджет, который вы хотите настроить.</string>

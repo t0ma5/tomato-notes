@@ -15,14 +15,15 @@ on:
       - "fastlane/**"
       - "graphics/**"
       - ".claude/**"
+      - ".github/RELEASE_NOTES.md"
   pull_request:
     branches:
       - master
   workflow_dispatch:
 
-# contents: write is only for publishing the GitHub Release on tags; nothing here needs actions: write
+# Only the publish job may write, for the GitHub Release
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -31,8 +32,10 @@ concurrency:
 jobs:
   build:
     # A release pushes master and its v* tag together; build that commit once, on the tag
-    if: github.ref_type == 'tag' || github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Release ')
+    if: github.actor != 'dependabot[bot]' && (github.ref_type == 'tag' || github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Release '))
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.apk.outputs.version }}
     steps:
       # Actions are pinned to commit SHAs (tag in the comment) so a moved tag can't change what runs with the release token
       - name: Checkout
@@ -101,84 +104,87 @@ jobs:
           path: dist/Tomato-Notes_*.apk
           if-no-files-found: error
 
+  # Runs next to the build; a release is only published when both pass
+  check:
+    if: github.ref_type == 'tag' || github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Release ')
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned to commit SHAs, see the build job
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+
+      - name: Install Android 16 platform
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-36"
+
+      - name: Unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew testCoreDebugUnitTest --stacktrace --no-daemon
+
+      # Known issues are in app/lint-baseline.xml, only new ones fail
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: ./gradlew lintCoreDebug --no-daemon
+
+      - name: Database schema is committed
+        if: ${{ !cancelled() }}
+        run: |
+          git status --porcelain app/schemas
+          test -z "$(git status --porcelain app/schemas)"
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: reports
+          path: |
+            app/build/reports
+            app/schemas
+            app/lint-baseline.xml
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [build, check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download APKs
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: Tomato-Notes_${{ needs.build.outputs.version }}
+          path: dist
+
+      # The text covers only this version, and must be about it
+      - name: Check the release text
+        run: |
+          VERSION="${{ needs.build.outputs.version }}"
+          test "$(head -n 1 .github/RELEASE_NOTES.md)" = "## New in $VERSION"
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
-          name: ${{ steps.apk.outputs.version }}
+          name: ${{ needs.build.outputs.version }}
           files: dist/Tomato-Notes_*.apk
           generate_release_notes: true
-          body: |
-            ## New in 1.4
-
-            1. **Notebooks are gone** — All notes, checklists and counters are in one list. Tags, pins, filter chips and search do the sorting. Every note is kept when you update; the notebook widget and "Move to notebook" are removed.
-            2. **Check your locks** — A notebook's lock goes away with the notebook, so its notes can be read without unlocking. Lock private notes one by one, before or right after updating. Notes with their own lock stay locked.
-            3. **Make a new backup** — Backups made by 1.3 and older can't be imported. Export your notes again after updating.
-            4. **Copy text** — A new item in the note menu copies the whole note as plain text. Checklists and counters copy as one item per line, in the order on screen.
-            5. **Tidier menus** — Dropdown menus are as wide as their longest line and open below the top bar. The note menu is grouped, with Delete last. "Markdown preview" is now "Markdown view".
-            6. **Calmer note bar** — At most three icons at the top of a note. New note and Open note moved into the menu.
-            7. **Easier to tap** — Restore and Delete permanently in the recycle bin are bigger buttons with space between them. The last note in the list scrolls clear of the add button.
-            8. **Material 3 look** — Dialog titles, dialog corners and section headings in Settings and About follow Material 3.
-
-            ## New in 1.3
-
-            1. **Encrypted automatic backups** — Automatic backups now need a backup password and are always encrypted (AES-256-GCM). Until you set one in Manage automatic backups, Settings shows "Backup password needed" and no plain-text backup is written.
-            2. **Locks hold** — Exporting notes asks for each locked notebook. A fingerprint lock is never removed when no fingerprint can be read; the phone's screen lock is offered instead. The recycle bin and widget setup hide notes of locked notebooks. The keyboard doesn't learn text from locked notes.
-            3. **No lost edits** — Changing read-only, a lock, tags, the title or the notebook no longer undoes checklist ticks you just made. A deleted note can't come back from a last-moment save.
-            4. **Notes linked to files** — A file that can't be read no longer deletes its note: the note shows "file unavailable" with Try again and Stop linking. Backups now include the text of these notes. Saving to an SD card or USB drive works again on Android 6-10.
-            5. **Backups and privacy** — Notes no longer go to Google cloud backup. Moving to a new phone with the phone-to-phone transfer still brings them along.
-            6. **TalkBack** — The add buttons have names, notes, notebooks and checklist items can be moved with Move up / Move down, counters announce their value, read-only notes say so, and the PIN screen reads its keys.
-            7. **Easier to read** — Done checklist items and red text on the dark theme have more contrast.
-            8. **Faster with many notes** — Note previews, search and list updates no longer run on the main thread, and search waits until you stop typing.
-            9. **Widgets** — Tapping a checklist row opens the right note, and widgets keep updating after the app was closed.
-            10. **Fixes** — Opening damaged or very large files no longer crashes the app. Links in the Markdown preview open only web and email addresses.
-
-            ## New in 1.2
-
-            1. **Undo instead of "Are you sure?"** — With the recycle bin on, deleting a note or notebook happens at once and shows an Undo button. Permanent deletes still ask first. Deleting a locked notebook asks for its lock.
-            2. **Swipe and filter** — Swipe a note card right to pin it, left to delete it (TalkBack gets the same actions). Chips above the grid show only pinned notes, checklists, or locked notes.
-            3. **Empty states and shortcuts** — Empty notebooks and lists offer a button to create the first note or notebook. Long-press the app icon for New note and New checklist.
-            4. **Search** — A full-screen Material 3 search for notes, notebooks, and tags. Back closes it first.
-            5. **Back and motion** — Predictive back in the note editor, and notes save when you leave the app with autosave on. Notebooks, notes, and the editor slide between each other; list changes animate. Respects "remove animations".
-            6. **Widgets** — On Android 12+: system corner radius, a live preview in the widget picker, larger default sizes, and an option to use system colors (Material You).
-            7. **Backups you can see** — Settings shows the last and next automatic backup, warns when one was missed, and has Back up now. Turning backups on writes the first file right away; daily backups run at 06:00.
-            8. **Links** — A link in a note opens only when you tap the link itself, not the empty space near it.
-            9. **Accessibility and Material You** — TalkBack labels on cards, checklist items, and counters; 48dp touch targets; more readable done items. Cards follow the System default theme from Customize colors.
-            10. **Fixes** — Customize colors no longer closes itself after 50 app launches. Material Components 1.12.
-
-            ## New in 1.1
-
-            1. **Automatic backups** — They failed on every run and left an empty file; now they run in the background, only count successful runs, and restart after a reboot.
-            2. **No silent deletes** — Notes linked to a file are kept when the file can't be seen (SD card removed, storage permission). Empty notes titled "General note" are no longer removed.
-            3. **Stronger encryption** — Password exports use AES-256-GCM with a PBKDF2-SHA256 key, and a wrong password is always reported as such. Encrypted backup files made by 1.0 can't be imported. Your notes stay in the app, so make a new export after updating.
-            4. **Notebook passwords** — Stored with a stronger PBKDF2 hash. Existing passwords keep working and upgrade on the next unlock.
-            5. **Locks hold everywhere** — Locked notes and notebooks stay hidden on home-screen widgets, in list previews, search, share targets, "Move items", and the recents screen. Shortcuts, widgets, and shares ask for the notebook's lock. A misread fingerprint no longer closes the screen.
-            6. **Widgets** — A widget shows when its note is deleted and comes back after a restore. New widgets no longer start blank. Checklists use the same order as the app and respect collapsed checked items.
-            7. **Android 15 and 16** — The back gesture asks about unsaved changes and closes search again. Notes and buttons no longer sit under the gesture bar or keyboard.
-            8. **Rotation and restore** — Note text and open dialogs survive rotation, and unsaved text survives the app being killed in the background.
-            9. **Import** — Runs as one step, so a failed import leaves nothing half done. Custom checklist order is kept through export and import.
-            10. **Crash fixes** — Damaged checklist data, external "open" intents without a file, and redo after the linked file changed.
-
-            ## New in 1.0
-
-            1. **Print** — If the print page fails to load, a toast reports the error.
-            2. **Checklist dialogs** — Add and rename keep the text you typed when the phone rotates.
-            3. **Read-only notes** — Overflow Make read-only / Allow editing. Blocks typing, checklist checks, and counter buttons. Survives app restart.
-            4. **Keyboard** — Opening the keyboard on a long note scrolls the caret into view.
-            5. **Paste** — Formatted paste becomes plain text. Composing keyboards (AnySoftKeyboard and similar) still work.
-            6. **Widgets** — Settings → Customize widget colors updates every Notes widget, not only the first one. Home-screen notebook widget.
-            7. **Save icon / search** — Saved text notes no longer show Save again after a swipe. In-note search no longer crashes after changing notes.
-            8. **Android 16** — compileSdk and targetSdk 36. Toolbar sits below the status bar.
-            9. **Notes / notebooks** — Toolbar icon switches a two-column notes card grid and the notebooks grid. Notes is the default after install. Create, rename, pin, reorder, lock, and delete notebooks. Cards show the count on the left and `:::` on the right. Lock a notebook with fingerprint, pattern, or PIN. Every notebook can be deleted. First install no longer creates a fake “General note”. Delete the last remaining note. Pin individual notes.
-            10. **Search and tags** — Search notes, notebooks, and tags. Move checklist items or a whole note to another notebook.
-            11. **Recycle bin** — Restore deleted notes and notebooks.
-            12. **Write** — Markdown preview. Undo and redo. Counter notes with colored +/− buttons. Uncheck all, collapse checked items, and sort each checklist on its own.
-            13. **About licences** — Third party licences include Gson, Markwon, and Kotlinx Serialization.
-            14. **Dark red theme** — Dark page, contrasting cards, red toolbar and status bar. Settings no longer closes on its own.
-            15. **Lock notes** — Lock a text note, checklist, or counter with fingerprint, pattern, or PIN. The card hides the preview and shows a lock in the lower-right.
-            16. **Encrypted exports** — Export with a password (AES) or as plain text. Locks are stripped in the backup so another phone can restore.
-            17. **Note cards** — Title plus 4 preview lines; each source line stays on one row and ellipsizes. Long-press a card to reorder.
-            18. **No nags** — No donation, rate, or “what’s new” popups.
-            19. **Checklist export** — Settings → Export notes writes checklist items in the order on screen (custom, title, date, or done, and done items at the bottom). Import keeps that order.
+          body_path: .github/RELEASE_NOTES.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -5,14 +5,11 @@
     <string name="widget_config">Дзякуй за выкарыстанне Simple Notes. 
 \nДля атрымання больш простых праграм наведайце SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Немагчыма абагуліць пусты тэкст</string>
-    <string name="simple_note">Простая нататка</string>
     <string name="new_note">Дадаць новую нататку</string>
     <string name="no_title">Назавіце нататку</string>
     <string name="title_taken">Нататка з такой назвай ужо існуе</string>
     <string name="open_note">Адкрыць нататку</string>
-    <string name="delete_note">Выдаліць нататку</string>
     <string name="delete_note_prompt_message">Выдаліць нататку \"%s\"\?</string>
-    <string name="pick_a_note">Выберыце запіску</string>
     <string name="rename_note">Перайменаваць нататку</string>
     <string name="general_note">Звычайная нататка</string>
     <string name="create_new_note">Стварыць новую нататку</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Паказваць назву нататкі</string>
     <string name="new_note_type">Тып новай нататкі:</string>
     <string name="text_note">Тэкставая нататка</string>
-    <string name="lock_note">Блакаваць нататку</string>
-    <string name="unlock_note">Разблакаваць нататку</string>
     <string name="unlock_notes">Разблакіраваць нататкі</string>
     <string name="found_locked_notes_info">Наступныя нататкі заблакіраваны. Вы можаце альбо разблакіраваць іх адзін за адным, альбо прапусціць іх экспарт.</string>
     <string name="note_content_locked">Змесціва нататкі заблакавана.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Выкарыстоўваць монашырынны шрыфт</string>
     <string name="show_keyboard">Паказваць клавіятуру пры запуску</string>
     <string name="show_word_count">Паказваць колькасць слоў</string>
-    <string name="show_character_count">Паказваць колькасць сімвалаў</string>
     <string name="alignment">Выраўноўванне</string>
     <string name="left">Па левым баку</string>
     <string name="center">Па цэнтру</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Пераносіць радкі</string>
     <string name="use_incognito_mode">Выкарыстоўваць рэжым інкогніта для клавіятуры</string>
     <string name="move_done_checklist_items">Перамяшчаць выкананыя пункты ў канец кантрольнага спіса</string>
-    <string name="add_new_checklist_items_top">Дадаваць новыя пункты ў пачатак кантрольнага спіса</string>
     <!-- Checklists -->
     <string name="checklist">Кантрольны спіс</string>
     <string name="checklists">Кантрольныя спісы</string>
-    <string name="add_new_checklist_item">Дадаць пункт у кантрольны спіс</string>
     <string name="add_new_checklist_items">Дадаць пункты ў кантрольны спіс</string>
     <string name="checklist_is_empty">Кантрольны спіс пусты</string>
     <string name="remove_done_items">Выдаліць выкананыя пункты</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Імпартаваць папку</string>
     <string name="export_notes">Экспартаваць нататкі</string>
     <string name="import_notes">Імпартаваць нататкі</string>
-    <string name="import_notes_pro">Імпартаваць нататкі (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Як змяніць колер віджэта\?</string>
     <string name="faq_1_text">Калі ў вас ёсць толькі 1 Актыўны віджэт, вы можаце альбо ўзнавіць яго зноўку, альбо выкарыстоўваць кнопку ў наладах прыкладання для яго Налады. Калі ў вас некалькі актыўных віджэтаў, кнопка ў наладах прыкладання будзе недаступная. Паколькі прыкладанне падтрымлівае наладу колеру для кожнага фішкі, вам прыйдзецца ўзнавіць віджэт, які вы хочаце наладзіць.</string>

@@ -4,14 +4,11 @@
     <string name="app_launcher_name">Opombe</string>
     <string name="widget_config">Hvala za uporabo Enostavnih opomb.\nVeč enostavnih aplikacij najdete SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Prazno besedilo ni deljivo</string>
-    <string name="simple_note">Enostavne opombe</string>
     <string name="new_note">Novo opombo dodajte</string>
     <string name="no_title">Poimenujte vašo opombo</string>
     <string name="title_taken">Že obstajajo opombe identične</string>
     <string name="open_note">Opomba odprta</string>
-    <string name="delete_note">Opombo izbrišite</string>
     <string name="delete_note_prompt_message">Res želite izbrisati opombo \"%s\"\?</string>
-    <string name="pick_a_note">Izberite opombo</string>
     <string name="rename_note">Opombo preimenujte</string>
     <string name="general_note">Splošna opomba</string>
     <string name="create_new_note">Novo opombo ustvarite</string>
@@ -21,8 +18,6 @@
     <string name="show_note_title">Pokažite naslov opombe</string>
     <string name="new_note_type">Nova vrsta opombe:</string>
     <string name="text_note">Opomba k besedilu</string>
-    <string name="lock_note">Opomba glede zaklepanja</string>
-    <string name="unlock_note">Opomba o odklepanju</string>
     <string name="unlock_notes">Unlock notes</string>
     <string name="found_locked_notes_info">The following notes are locked. You can either unlock them one by one or skip exporting them.</string>
     <string name="note_content_locked">Zaklenjena vsebina opomb.</string>
@@ -48,7 +43,6 @@
     <string name="monospaced_font">Uporabite enozvezno pisavo</string>
     <string name="show_keyboard">Prikažite tipkovnico ob zagonu</string>
     <string name="show_word_count">Pokažite število besed</string>
-    <string name="show_character_count">Prikažite število znakov</string>
     <string name="alignment">Poravnava</string>
     <string name="left">Levo</string>
     <string name="center">Središče</string>
@@ -59,11 +53,9 @@
     <string name="enable_line_wrap">Omogočite zavijanje vrstice</string>
     <string name="use_incognito_mode">Uporabite način inkognito na tipkovnicah</string>
     <string name="move_done_checklist_items">Na dno premaknite postavke kontrolnega seznama</string>
-    <string name="add_new_checklist_items_top">Dodajte nove elemente kontrolnega seznama na vrh</string>
     <!-- Checklists -->
     <string name="checklist">Preverjanje</string>
     <string name="checklists">Preverjanje seznamov</string>
-    <string name="add_new_checklist_item">Dodajte novo zadevo na seznam</string>
     <string name="add_new_checklist_items">Dodajte nove zadeve na seznam</string>
     <string name="checklist_is_empty">Seznam kontrolni je prazen</string>
     <string name="remove_done_items">Odstranite opravljene elemente</string>
@@ -72,7 +64,6 @@
     <string name="import_folder">Uvozite datoteko</string>
     <string name="export_notes">Izvozite opombe</string>
     <string name="import_notes">Uvozite opombe</string>
-    <string name="import_notes_pro">Uvozite opombe (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Kako lahko spremenim barvo pripomočkov\?</string>
     <string name="faq_1_text">V primeru le enega aktivnega pripomočka, ga ponovno ustvarite ali uporabite gumb v nastavitvah aplikacije za njegovo prilagoditev. Če imate več aktivnih gradnikov, gumb v nastavitvah aplikacije ne bo na voljo. Ker aplikacija podpira prilagajanje barv za posamezen pripomoček, ga boste morali ponovno ustvariti, v primeru prilagoditve.</string>

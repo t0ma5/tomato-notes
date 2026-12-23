@@ -5,14 +5,11 @@
     <string name="widget_config">Дякуємо, що користуєтесь Простим Notes.
 \nБільше простих застосунків знайдете на SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Не можна поділитися пустою нотаткою</string>
-    <string name="simple_note">Проста нотатка</string>
     <string name="new_note">Додати нову нотатку</string>
     <string name="no_title">Будь ласка, іменуйте вашу нотатку</string>
     <string name="title_taken">Нотатка з таким ім\'ям вже існує</string>
     <string name="open_note">Відкрити нотатку</string>
-    <string name="delete_note">Видалити нотатку</string>
     <string name="delete_note_prompt_message">Ви впевнені, що хочете видалити нотатку \"%s\"\?</string>
-    <string name="pick_a_note">Оберіть нотатку</string>
     <string name="rename_note">Перейменуйте нотатку</string>
     <string name="general_note">Звичайна нотатка</string>
     <string name="create_new_note">Створити нову нотатку</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Показувати назву нотатки</string>
     <string name="new_note_type">Новий тип нотаток:</string>
     <string name="text_note">Текст нотатки</string>
-    <string name="lock_note">Заблокувати нотатку</string>
-    <string name="unlock_note">Розблокувати нотатку</string>
     <string name="unlock_notes">Розблокувати нотатки</string>
     <string name="found_locked_notes_info">Наступні нотатки заблоковано. Ви можете розблокувати їх по черзі або пропустити експорт.</string>
     <string name="note_content_locked">Вміст нотатки заблоковано.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Використовувати шрифт в один відступ</string>
     <string name="show_keyboard">Показувати клавіатуру при запуску</string>
     <string name="show_word_count">Рахувати слова</string>
-    <string name="show_character_count">Рахувати знаки</string>
     <string name="alignment">Вирівнювання</string>
     <string name="left">Зліва</string>
     <string name="center">Центрувати</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Продовжувати друк з нового рядка</string>
     <string name="use_incognito_mode">Використовувати режим Приватності в клавіатурі</string>
     <string name="move_done_checklist_items">Поміщати виконані позиції в кінець списку</string>
-    <string name="add_new_checklist_items_top">Додавати нові елементи на початку списку</string>
     <!-- Checklists -->
     <string name="checklist">Список</string>
     <string name="checklists">Списки</string>
-    <string name="add_new_checklist_item">Додати нову позицію у списку</string>
     <string name="add_new_checklist_items">Додати нові позиції у списку</string>
     <string name="checklist_is_empty">Список порожній</string>
     <string name="remove_done_items">Вилучати виконані позиції</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Імпортувати теку</string>
     <string name="export_notes">Експортувати нотатки</string>
     <string name="import_notes">Імпортувати нотатки</string>
-    <string name="import_notes_pro">Імпорт нотаток (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Як я можу змінити колір віджетів\?</string>
     <string name="faq_1_text">Якщо у вас тільки 1 активний віджет, ви можете або відворити його знову, або використовувати кнопку в налаштуваннях програми. Якщо у вас декілька активних віджетів, кнопка в налаштуваннях буде недоступна. Оскільки додаток підтримує налаштування кольору для кожного віджета, вам доведеться відтворити віджет, який ви хочете налаштувати.</string>

@@ -5,14 +5,11 @@
     <string name="widget_config">Dziękujemy za korzystanie z aplikacji Proste notatki.
 \nWięcej prostych aplikacji można znaleźć na SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Nie można udostępnić pustego tekstu</string>
-    <string name="simple_note">Prosta notatka</string>
     <string name="new_note">Dodaj nową notatkę</string>
     <string name="no_title">Nazwij swoją notatkę</string>
     <string name="title_taken">Notatka o tym tytule już istnieje</string>
     <string name="open_note">Otwórz notatkę</string>
-    <string name="delete_note">Usuń notatkę</string>
     <string name="delete_note_prompt_message">Czy usunąć notatkę „%s”\?</string>
-    <string name="pick_a_note">Wybierz notatkę</string>
     <string name="rename_note">Zmień nazwę notatki</string>
     <string name="general_note">Notatka ogólna</string>
     <string name="create_new_note">Utwórz nową notatkę</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Pokazuj tytuł notatki</string>
     <string name="new_note_type">Typ nowej notatki:</string>
     <string name="text_note">Notatka tekstowa</string>
-    <string name="lock_note">Zablokuj notatkę</string>
-    <string name="unlock_note">Odblokuj notatkę</string>
     <string name="unlock_notes">Odblokuj notatki</string>
     <string name="found_locked_notes_info">Poniższe notatki są zablokowane. Możesz je odblokować jedna po drugiej lub pominąć ich eksportowanie.</string>
     <string name="note_content_locked">Treść notatki jest zablokowana.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Używaj czcionki o stałej szerokości</string>
     <string name="show_keyboard">Pokazuj klawiaturę przy uruchomieniu</string>
     <string name="show_word_count">Pokazuj liczbę słów</string>
-    <string name="show_character_count">Pokazuj liczbę znaków</string>
     <string name="alignment">Wyrównanie tekstu</string>
     <string name="left">Do lewej</string>
     <string name="center">Do środka</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Włącz zawijanie linii</string>
     <string name="use_incognito_mode">Używaj trybu incognito klawiatury</string>
     <string name="move_done_checklist_items">Przesuwaj na dół wykonane elementy listy kontrolnej</string>
-    <string name="add_new_checklist_items_top">Dodawaj na górze nowe elementy listy kontrolnej</string>
     <!-- Checklists -->
     <string name="checklist">Lista kontrolna</string>
     <string name="checklists">Listy kontrolne</string>
-    <string name="add_new_checklist_item">Dodaj nowy element listy kontrolnej</string>
     <string name="add_new_checklist_items">Dodaj nowe elementy listy kontrolnej</string>
     <string name="checklist_is_empty">Lista kontrolna jest pusta</string>
     <string name="remove_done_items">Usuń wykonane elementy</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Importuj folder</string>
     <string name="export_notes">Eksportuj notatki</string>
     <string name="import_notes">Importuj notatki</string>
-    <string name="import_notes_pro">Importuj notatki (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Jak mogę zmienić kolor widżetów\?</string>
     <string name="faq_1_text">Jeśli masz tylko 1 aktywny widżet, możesz go odtworzyć lub użyć przycisku w ustawieniach aplikacji, aby go dostosować. Jeśli masz wiele aktywnych widżetów, przycisk w ustawieniach aplikacji nie będzie dostępny. Ponieważ aplikacja obsługuje dostosowywanie kolorów dla poszczególnych widżetów, konieczne będzie ponowne utworzenie widżetu, który chcesz dostosować.</string>

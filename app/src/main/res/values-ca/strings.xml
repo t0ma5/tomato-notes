@@ -5,14 +5,11 @@
     <string name="widget_config">Gràcies per utilitzar Simple Notes.
 \nPer obtenir més aplicacions Simples, visiteu SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">No es pot compartir un text buit</string>
-    <string name="simple_note">Nota senzilla</string>
     <string name="new_note">Afegeix una nota nova</string>
     <string name="no_title">Si us plau, anomeneu la vostra nota</string>
     <string name="title_taken">Ja existeix una nota amb aquest títol</string>
     <string name="open_note">Obre una nota</string>
-    <string name="delete_note">Suprimeix la nota</string>
     <string name="delete_note_prompt_message">Esteu segur que voleu suprimir la nota «%s»\?</string>
-    <string name="pick_a_note">Trieu una nota</string>
     <string name="rename_note">Canvia el nom de la nota</string>
     <string name="general_note">Nota general</string>
     <string name="create_new_note">Crea una nota nova</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Mostra el títol de la nota</string>
     <string name="new_note_type">Tipus nou de nota:</string>
     <string name="text_note">Nota de text</string>
-    <string name="lock_note">Bloqueja la nota</string>
-    <string name="unlock_note">Desbloqueja la nota</string>
     <string name="unlock_notes">Desbloqueja notes</string>
     <string name="found_locked_notes_info">Les notes següents estan bloquejades. Podeu desbloquejar-les una a una o ometre la seva exportació.</string>
     <string name="note_content_locked">El contingut de la nota està bloquejat.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Utilitza una lletra monoespaiada</string>
     <string name="show_keyboard">Mostra el teclat a l\'inici</string>
     <string name="show_word_count">Mostra el comptador de paraules</string>
-    <string name="show_character_count">Mostra el comptador de caràcters</string>
     <string name="alignment">Alineació</string>
     <string name="left">Esquerra</string>
     <string name="center">Centre</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Activa l\'ajustament de línia</string>
     <string name="use_incognito_mode">Utilitza el mode d\'incògnit dels teclats</string>
     <string name="move_done_checklist_items">Mou els elements fets de la llista de comprovació a la part inferior</string>
-    <string name="add_new_checklist_items_top">Afegeix els elements nous de la llista de comprovació a la part superior</string>
     <!-- Checklists -->
     <string name="checklist">Llista de comprovació</string>
     <string name="checklists">Llistes de comprovació</string>
-    <string name="add_new_checklist_item">Afegeix un element nou de la llista de comprovació</string>
     <string name="add_new_checklist_items">Afegeix elements nous de la llista de comprovació</string>
     <string name="checklist_is_empty">La llista de comprovació és buida</string>
     <string name="remove_done_items">Elimina els elements fets</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Importa una carpeta</string>
     <string name="export_notes">Exporta notes</string>
     <string name="import_notes">Importa notes</string>
-    <string name="import_notes_pro">Importa notes (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Com puc canviar el color dels ginys\?</string>
     <string name="faq_1_text">En cas que només tingueu 1 giny actiu, podeu tornar-lo a crear o utilitzar el botó de configuració de l\'aplicació per personalitzar-lo. Si teniu diversos ginys actius, el botó de configuració de l\'aplicació no estarà disponible. Com que l\'aplicació admet la personalització del color per giny, haureu de tornar a crear el giny que vulgueu personalitzar.</string>

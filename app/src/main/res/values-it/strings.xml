@@ -5,14 +5,11 @@
     <string name="widget_config">Grazie per avere scelto Semplice Note.
 \nPer altre semplici app visita SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Impossibile condividere un testo vuoto</string>
-    <string name="simple_note">Nota semplice</string>
     <string name="new_note">Aggiungi una nuova nota</string>
     <string name="no_title">Inserisci il nome della nota</string>
     <string name="title_taken">Una nota con lo stesso titolo è già esistente</string>
     <string name="open_note">Apri nota</string>
-    <string name="delete_note">Elimina nota</string>
     <string name="delete_note_prompt_message">Sei sicuro/a di voler eliminare la nota «%s»\?</string>
-    <string name="pick_a_note">Scegli una nota</string>
     <string name="rename_note">Rinomina una nota</string>
     <string name="general_note">Nota generale</string>
     <string name="create_new_note">Crea una nuova nota</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Mostra il titolo della nota</string>
     <string name="new_note_type">Nuovo tipo di nota:</string>
     <string name="text_note">Nota di testo</string>
-    <string name="lock_note">Lock note</string>
-    <string name="unlock_note">Sblocca la nota</string>
     <string name="unlock_notes">Sblocca note</string>
     <string name="found_locked_notes_info">Le seguenti note sono bloccate. È possibile sbloccarle una per una o saltare l\'esportazione.</string>
     <string name="note_content_locked">Il contenuto delle note è bloccato.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Usa un font monospace</string>
     <string name="show_keyboard">Mostra la tastiera all\'avvio</string>
     <string name="show_word_count">Mostra il numero delle parole</string>
-    <string name="show_character_count">Mostra il conteggio dei caratteri</string>
     <string name="alignment">Allineamento</string>
     <string name="left">A sinistra</string>
     <string name="center">Centrato</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Abilita a capo automatico</string>
     <string name="use_incognito_mode">Usa la modalità incognito per le tastiere</string>
     <string name="move_done_checklist_items">Sposta gli elementi non spuntati in cima</string>
-    <string name="add_new_checklist_items_top">Aggiungi nuove voci della lista di controllo in alto</string>
     <!-- Checklists -->
     <string name="checklist">Scaletta</string>
     <string name="checklists">Liste di controllo</string>
-    <string name="add_new_checklist_item">Aggiungi un nuovo elemento</string>
     <string name="add_new_checklist_items">Aggiungi nuovi elementi</string>
     <string name="checklist_is_empty">La scaletta è vuota</string>
     <string name="remove_done_items">Rimuovi gli elementi finiti</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Importa cartella</string>
     <string name="export_notes">Esporta note</string>
     <string name="import_notes">Importa note</string>
-    <string name="import_notes_pro">Importa note (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Come posso cambiare il colore dei widget\?</string>
     <string name="faq_1_text">Se hai un solo widget attivo, puoi ricrearlo oppure usare il pulsante nelle impostazioni dell\'app per personalizzaro. Se hai più di un widget, il pulsante nelle impostazioni dell\'app non sarà disponibile. Dato che l\'app supporta la personalizzazione dei colori per ogni widget, dovrai ricreare il widget che vuoi personalizzare.</string>

@@ -3,6 +3,7 @@ package tomato.notes.helpers
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import com.simplemobiletools.commons.helpers.logIgnored
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -82,7 +83,8 @@ object BackupKeyStore {
     private fun deleteKey() {
         try {
             loadKeyStore().deleteEntry(KEY_ALIAS)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            logIgnored(e)
         }
     }
 }

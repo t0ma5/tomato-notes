@@ -5,14 +5,11 @@
     <string name="widget_config">Diolch am ddefnyddio Simple Notes.
 \nAm ragor o apiau syml, gweler SimpleMobileTools.com.</string>
     <string name="cannot_share_empty_text">Methu rhannu testun gwag</string>
-    <string name="simple_note">Nodyn Syml</string>
     <string name="new_note">Ychwanegu nodyn newydd</string>
     <string name="no_title">Rho enw i dy nodyn</string>
     <string name="title_taken">Mae eisoes nodyn gyda\'r teitl yna</string>
     <string name="open_note">Agor nodyn</string>
-    <string name="delete_note">Dileu nodyn</string>
     <string name="delete_note_prompt_message">Wyt ti\'n bendant eisiau dileu\'r nodyn \"%s\"\?</string>
-    <string name="pick_a_note">Dewisa nodyn</string>
     <string name="rename_note">Ailenwi\'r nodyn</string>
     <string name="general_note">Nodyn cyffredinol</string>
     <string name="create_new_note">Creu nodyn newydd</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Show note title</string>
     <string name="new_note_type">Math y nodyn newydd:</string>
     <string name="text_note">Nodyn testun</string>
-    <string name="lock_note">Lock note</string>
-    <string name="unlock_note">Unlock note</string>
     <string name="unlock_notes">Unlock notes</string>
     <string name="found_locked_notes_info">The following notes are locked. You can either unlock them one by one or skip exporting them.</string>
     <string name="note_content_locked">The notes\' content is locked.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Defnyddio ffont monofwlch</string>
     <string name="show_keyboard">Dangos y bysellfwrdd wrth ddechrau</string>
     <string name="show_word_count">Dangos cyfrif geiriau</string>
-    <string name="show_character_count">Show character count</string>
     <string name="alignment">Aliniad</string>
     <string name="left">Chwith</string>
     <string name="center">Canol</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Galluogi amlapio llinellau</string>
     <string name="use_incognito_mode">Defnyddio modd cyfrinachol bysellfyrddau</string>
     <string name="move_done_checklist_items">Move done checklist items to the bottom</string>
-    <string name="add_new_checklist_items_top">Add new checklist items at the top</string>
     <!-- Checklists -->
     <string name="checklist">Rhestr wirio</string>
     <string name="checklists">Checklists</string>
-    <string name="add_new_checklist_item">Ychwanegu eitem newydd at restr wirio</string>
     <string name="add_new_checklist_items">Ychwanegu eitemau newydd at restr wirio</string>
     <string name="checklist_is_empty">Mae\'r rhestr wirio yn wag</string>
     <string name="remove_done_items">Remove done items</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Mewnforio ffolder</string>
     <string name="export_notes">Export notes</string>
     <string name="import_notes">Import notes</string>
-    <string name="import_notes_pro">Import notes (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">How can I change the widgets color\?</string>
     <string name="faq_1_text">In case you have only 1 active widget, you can either recreate it, or use the button in the app settings for customizing it. If you have multiple active widgets, the button in the app settings will not be available. As the app supports color customization per-widget, you will have to recreate the widget that you want to customize.</string>

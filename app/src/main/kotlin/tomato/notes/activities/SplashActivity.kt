@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ShortcutManager
 import com.simplemobiletools.commons.activities.BaseSplashActivity
 import com.simplemobiletools.commons.helpers.isNougatMR1Plus
+import com.simplemobiletools.commons.helpers.logIgnored
 import tomato.notes.helpers.OPEN_NOTE_ID
 import tomato.notes.helpers.SHORTCUT_NEW_CHECKLIST
 import tomato.notes.helpers.SHORTCUT_NEW_TEXT_NOTE
@@ -34,6 +35,7 @@ class SplashActivity : BaseSplashActivity() {
             try {
                 getSystemService(ShortcutManager::class.java)?.removeDynamicShortcuts(listOf(SHORTCUT_NEW_TEXT_NOTE, SHORTCUT_NEW_CHECKLIST))
             } catch (ignored: Exception) {
+                logIgnored(ignored)
             }
         }
     }

@@ -26,6 +26,10 @@ app-version-versionName = "1.4"
 markwon = "4.6.2"
 # Same version Simple-Commons uses; declared so the app can show its own biometric prompt
 androidx-biometricKtx = "1.2.0-alpha05"
+#Tests
+junit = "4.13.2"
+robolectric = "4.15.1"
+androidx-testCore = "1.6.1"
 [libraries]
 #AndroidX
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "androidx-constraintlayout" }
@@ -40,6 +44,10 @@ simple-tools-commons = { module = "com.github.SimpleMobileTools:Simple-Commons",
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 markwon-core = { module = "io.noties.markwon:core", version.ref = "markwon" }
 androidx-biometric-ktx = { module = "androidx.biometric:biometric-ktx", version.ref = "androidx-biometricKtx" }
+#Tests
+junit = { module = "junit:junit", version.ref = "junit" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-testCore" }
 [bundles]
 room = [
     "androidx-room-ktx",

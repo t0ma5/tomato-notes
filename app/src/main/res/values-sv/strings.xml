@@ -5,14 +5,11 @@
     <string name="widget_config">Tack för att du använder Simple Notes.
 \nDu hittar fler enkla appar på simplemobiletools.com.</string>
     <string name="cannot_share_empty_text">Det går inte att dela en tom anteckning</string>
-    <string name="simple_note">Enkel anteckning</string>
     <string name="new_note">Ny anteckning</string>
     <string name="no_title">Namnge din anteckning</string>
     <string name="title_taken">Det finns redan en anteckning med samma titel</string>
     <string name="open_note">Öppna anteckning</string>
-    <string name="delete_note">Ta bort</string>
     <string name="delete_note_prompt_message">Är du säker på att du vill ta bort anteckningen \"%s\"\?</string>
-    <string name="pick_a_note">Välj en anteckning</string>
     <string name="rename_note">Byt namn</string>
     <string name="general_note">Allmän anteckning</string>
     <string name="create_new_note">Skapa en ny anteckning</string>
@@ -22,8 +19,6 @@
     <string name="show_note_title">Visa anteckningstitel</string>
     <string name="new_note_type">Format:</string>
     <string name="text_note">Anteckning</string>
-    <string name="lock_note">Lås</string>
-    <string name="unlock_note">Lås upp</string>
     <string name="unlock_notes">Lås upp anteckningar</string>
     <string name="found_locked_notes_info">Följande anteckningar är låsta. Du kan antingen låsa upp dem en i taget eller hoppa över att exportera dem.</string>
     <string name="note_content_locked">Anteckningens innehåll är låst.</string>
@@ -52,7 +47,6 @@
     <string name="monospaced_font">Använd ett teckensnitt med fast bredd</string>
     <string name="show_keyboard">Visa tangentbordet vid start</string>
     <string name="show_word_count">Visa antal ord</string>
-    <string name="show_character_count">Visa antal tecken</string>
     <string name="alignment">Justering</string>
     <string name="left">Vänster</string>
     <string name="center">Centrerad</string>
@@ -63,11 +57,9 @@
     <string name="enable_line_wrap">Aktivera radbrytning</string>
     <string name="use_incognito_mode">Använd tangentbordets inkognitoläge</string>
     <string name="move_done_checklist_items">Flytta slutförda checklisteobjekt längst ned</string>
-    <string name="add_new_checklist_items_top">Lägg till nya checklisteobjekt överst</string>
     <!-- Checklists -->
     <string name="checklist">Checklista</string>
     <string name="checklists">Checklistor</string>
-    <string name="add_new_checklist_item">Lägg till ett nytt checklisteobjekt</string>
     <string name="add_new_checklist_items">Lägg till nya checklisteobjekt</string>
     <string name="checklist_is_empty">Checklistan är tom</string>
     <string name="remove_done_items">Ta bort slutförda</string>
@@ -76,7 +68,6 @@
     <string name="import_folder">Importera mapp</string>
     <string name="export_notes">Exportera anteckningar</string>
     <string name="import_notes">Importera</string>
-    <string name="import_notes_pro">Importera (Pro)</string>
     <!-- FAQ -->
     <string name="faq_1_title">Hur ändrar jag färgen på widgetarna\?</string>
     <string name="faq_1_text">Om du bara har 1 aktiv widget kan du antingen återskapa den eller använda knappen i appinställningarna för att anpassa den. Om du har flera aktiva widgetar är knappen i appinställningarna inte tillgänglig. Eftersom appen stöder färganpassning per widget måste du återskapa den widget som du vill anpassa.</string>
