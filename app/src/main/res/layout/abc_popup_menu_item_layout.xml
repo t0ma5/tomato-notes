@@ -13,8 +13,9 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-<!-- Copy of AppCompat's row layout for dropdown menus, it replaces the library's by having the same name. The only change:
-     minWidth is 112dp instead of 196dp, so a menu is as wide as its longest line. -->
+<!-- Copy of AppCompat's row layout for dropdown menus, it replaces the library's by having the same name. The changes:
+     minWidth is 112dp instead of 196dp, so a menu is as wide as its longest line, and the sides have 24dp instead of 16dp.
+     The line between groups has 8dp around it and a color that shows on both light and dark menus. -->
 <androidx.appcompat.view.menu.ListMenuItemView
         xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools"
@@ -29,15 +30,16 @@
         android:id="@+id/group_divider"
         android:layout_width="match_parent"
         android:layout_height="1dip"
-        android:layout_marginTop="4dip"
-        android:layout_marginBottom="4dip"
-        android:background="@drawable/abc_list_divider_material" />
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:background="@color/menu_group_divider" />
 
     <LinearLayout
         android:id="@+id/content"
         android:layout_width="match_parent"
         android:layout_height="?attr/dropdownListPreferredItemHeight"
         android:duplicateParentState="true"
+        android:paddingEnd="24dp"
         style="@style/RtlOverlay.Widget.AppCompat.PopupMenuItem">
 
         <!-- Icon will be inserted here. -->
@@ -50,6 +52,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:duplicateParentState="true"
+                android:layout_marginStart="24dp"
                 style="@style/RtlOverlay.Widget.AppCompat.PopupMenuItem.InternalGroup">
 
             <TextView

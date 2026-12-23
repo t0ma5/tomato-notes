@@ -6,4 +6,6 @@
     <dimen name="min_open_note_popup_height">200dp</dimen>
     <dimen name="open_note_popup_bottom_extra_padding">76dp</dimen>
     <dimen name="open_note_popup_lock_size">56dp</dimen>
+    <!-- 56dp button + 16dp margin below it + 16dp gap -->
+    <dimen name="fab_list_bottom_padding">88dp</dimen>
 </resources>

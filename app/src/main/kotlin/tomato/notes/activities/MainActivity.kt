@@ -33,6 +33,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.MenuCompat
 import androidx.core.view.ViewCompat
 import androidx.viewpager.widget.ViewPager
 import com.simplemobiletools.commons.dialogs.*
@@ -269,6 +270,11 @@ class MainActivity : SimpleActivity() {
             saveNoteButton = findItem(R.id.save_note)
             saveNoteButton!!.isVisible =
                 !config.autosaveNotes && showSaveButton && (::mCurrentNote.isInitialized && mCurrentNote.type == NoteType.TYPE_TEXT && !mCurrentNote.isReadOnly)
+
+            // at most 3 icons in the bar: search moves into the menu while Save is shown
+            findItem(R.id.open_search).setShowAsAction(
+                if (saveNoteButton!!.isVisible) MenuItem.SHOW_AS_ACTION_NEVER else MenuItem.SHOW_AS_ACTION_ALWAYS
+            )
         }
 
         binding.pagerTabStrip.beGone()
@@ -281,6 +287,7 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun setupOptionsMenu() {
+        MenuCompat.setGroupDividerEnabled(binding.mainToolbar.menu, true)
         binding.mainToolbar.setOnMenuItemClickListener { menuItem ->
             if (config.autosaveNotes && menuItem.itemId != R.id.undo && menuItem.itemId != R.id.redo) {
                 saveCurrentNote(false)

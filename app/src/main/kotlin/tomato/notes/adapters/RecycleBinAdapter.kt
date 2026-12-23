@@ -2,9 +2,11 @@ package tomato.notes.adapters
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.appcompat.widget.TooltipCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.simplemobiletools.commons.extensions.applyColorFilter
 import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.getProperTextColor
 import tomato.notes.databinding.ItemRecycleBinBinding
@@ -26,6 +28,10 @@ class RecycleBinAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemRecycleBinBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        // icon-only buttons show their name on a long press
+        arrayOf(binding.recycleBinRestore, binding.recycleBinDelete).forEach {
+            TooltipCompat.setTooltipText(it, it.contentDescription)
+        }
         return ViewHolder(binding)
     }
 
@@ -38,8 +44,8 @@ class RecycleBinAdapter(
         holder.binding.recycleBinSubtitle.beVisibleIf(tags.isNotEmpty())
         holder.binding.recycleBinSubtitle.text = tags
         holder.binding.recycleBinSubtitle.setTextColor(context.getProperTextColor())
-        holder.binding.recycleBinRestore.setTextColor(context.getPrimaryTextColor())
-        holder.binding.recycleBinDelete.setTextColor(context.getProperTextColor())
+        holder.binding.recycleBinRestore.applyColorFilter(context.getPrimaryTextColor())
+        holder.binding.recycleBinDelete.applyColorFilter(context.getProperTextColor())
         // looked up on each tap, as an unchanged row keeps its views while its item is replaced
         holder.binding.recycleBinRestore.setOnClickListener {
             currentList.getOrNull(holder.bindingAdapterPosition)?.let(restoreClick)

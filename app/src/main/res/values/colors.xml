@@ -15,4 +15,5 @@
     <color name="note_card_surface">#FF1E1E1E</color>
     <color name="note_card_muted">#FFBDBDBD</color>
     <color name="note_card_stroke">#FF333333</color>
+    <color name="menu_group_divider">#4D808080</color>
 </resources>

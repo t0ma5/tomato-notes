@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.simplemobiletools.commons.compose.extensions.MyDevices
@@ -24,13 +25,14 @@ fun SettingsTitleTextComponent(
 ) {
     Box(modifier = Modifier.padding(top = 16.dp)) {
         Text(
-            text = text.uppercase(),
+            text = text,
             modifier = modifier
                 .padding(horizontal = 4.dp),
             color = color,
             fontSize = with(LocalDensity.current) {
                 dimensionResource(id = com.simplemobiletools.commons.R.dimen.normal_text_size).toSp()
             },
+            fontWeight = FontWeight.Medium,
             maxLines = maxLines,
             overflow = overflow
         )

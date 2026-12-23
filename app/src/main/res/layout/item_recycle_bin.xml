@@ -1,47 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="@dimen/activity_margin">
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:minHeight="72dp"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/activity_margin"
+    android:paddingTop="@dimen/medium_margin"
+    android:paddingEnd="@dimen/small_margin"
+    android:paddingBottom="@dimen/medium_margin">
 
-    <com.simplemobiletools.commons.views.MyTextView
-        android:id="@+id/recycle_bin_title"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_toStartOf="@+id/recycle_bin_restore"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textSize="@dimen/big_text_size"
-        android:textStyle="bold"
-        tools:text="Shopping list" />
+        android:layout_marginEnd="@dimen/medium_margin"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-    <com.simplemobiletools.commons.views.MyTextView
-        android:id="@+id/recycle_bin_subtitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@id/recycle_bin_title"
-        android:layout_toStartOf="@+id/recycle_bin_restore"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textSize="@dimen/normal_text_size"
-        tools:text="work" />
+        <com.simplemobiletools.commons.views.MyTextView
+            android:id="@+id/recycle_bin_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textSize="@dimen/big_text_size"
+            android:textStyle="bold"
+            tools:text="Shopping list" />
 
-    <com.simplemobiletools.commons.views.MyTextView
+        <com.simplemobiletools.commons.views.MyTextView
+            android:id="@+id/recycle_bin_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textSize="@dimen/normal_text_size"
+            tools:text="work" />
+    </LinearLayout>
+
+    <ImageButton
         android:id="@+id/recycle_bin_restore"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentEnd="true"
-        android:padding="@dimen/small_margin"
-        android:text="@string/restore" />
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/restore"
+        android:scaleType="center"
+        android:src="@drawable/ic_restore_vector" />
 
-    <com.simplemobiletools.commons.views.MyTextView
+    <ImageButton
         android:id="@+id/recycle_bin_delete"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@id/recycle_bin_restore"
-        android:layout_alignParentEnd="true"
-        android:padding="@dimen/small_margin"
-        android:text="@string/delete_permanently" />
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="@dimen/medium_margin"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/delete_permanently"
+        android:scaleType="center"
+        android:src="@drawable/ic_delete_vector" />
 
-</RelativeLayout>
+</LinearLayout>
