@@ -498,13 +498,6 @@ class ChecklistFragment : NoteFragment(), ChecklistItemsListener {
         }
     }
 
-    override fun moveEntireNote() {
-        (activity as? MainActivity)?.let { mainActivity ->
-            // Delegate to the main activity's move note to notebook functionality
-            mainActivity.onMoveNoteRequested()
-        }
-    }
-
     private fun performMigration(itemIds: List<Int>, targetNoteId: Long) {
         val itemsToMigrate = persistedItems().filter { it.id in itemIds }
         val appContext = context?.applicationContext ?: return

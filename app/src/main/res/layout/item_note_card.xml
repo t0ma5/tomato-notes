@@ -46,7 +46,7 @@
                     android:lines="1"
                     android:maxLines="1"
                     android:scrollHorizontally="true"
-                    tools:text="notebooks reorder and..." />
+                    tools:text="Milk, bread and..." />
 
                 <TextView
                     android:id="@+id/note_card_preview_2"
@@ -57,7 +57,7 @@
                     android:lines="1"
                     android:maxLines="1"
                     android:scrollHorizontally="true"
-                    tools:text="notebooks reorder and..." />
+                    tools:text="Milk, bread and..." />
 
                 <TextView
                     android:id="@+id/note_card_preview_3"
@@ -68,7 +68,7 @@
                     android:lines="1"
                     android:maxLines="1"
                     android:scrollHorizontally="true"
-                    tools:text="notebooks reorder and..." />
+                    tools:text="Milk, bread and..." />
 
                 <TextView
                     android:id="@+id/note_card_preview_4"
@@ -79,21 +79,8 @@
                     android:lines="1"
                     android:maxLines="1"
                     android:scrollHorizontally="true"
-                    tools:text="notebooks reorder and..." />
+                    tools:text="Milk, bread and..." />
             </LinearLayout>
-
-            <com.simplemobiletools.commons.views.MyTextView
-                android:id="@+id/note_card_notebook"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/small_margin"
-                android:layout_marginEnd="28dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:textSize="@dimen/smaller_text_size"
-                android:visibility="gone"
-                tools:text="Work" />
         </LinearLayout>
 
         <ImageView

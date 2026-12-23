@@ -5,7 +5,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class BackupData(
     val notes: List<Note>,
-    val notebooks: List<Notebook> = emptyList(),
     val settings: BackupSettings? = null,
     val checklistSorting: List<Int?> = emptyList(),
     // Per note: checklist item ids in the stored (custom) order when the exported value was rewritten to on-screen order
@@ -29,5 +28,5 @@ data class BackupSettings(
     val moveDoneChecklistItems: Boolean,
     val fontSizePercentage: Int,
     val addNewChecklistItemsTop: Boolean,
-    val notebookColumns: Int
+    val noteColumns: Int
 )

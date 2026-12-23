@@ -9,12 +9,6 @@
         app:showAsAction="always" />
 
     <item
-        android:id="@+id/switch_to_notebooks"
-        android:icon="@drawable/ic_notebooks_vector"
-        android:title="@string/switch_to_notebooks"
-        app:showAsAction="always" />
-
-    <item
         android:id="@+id/filter_by_tag"
         android:title="@string/filter_by_tag"
         app:showAsAction="never" />

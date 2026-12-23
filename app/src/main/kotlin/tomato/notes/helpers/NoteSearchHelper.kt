@@ -12,27 +12,21 @@ import com.simplemobiletools.commons.extensions.applyColorFilter
 import com.simplemobiletools.commons.extensions.getProperBackgroundColor
 import com.simplemobiletools.commons.extensions.getProperTextColor
 import com.simplemobiletools.commons.helpers.MEDIUM_ALPHA
-import tomato.notes.R
 import tomato.notes.extensions.notesDB
-import tomato.notes.extensions.notebooksDB
 import tomato.notes.models.ChecklistItem
 import tomato.notes.models.CounterItem
 import tomato.notes.models.Note
 import tomato.notes.models.NoteType
-import tomato.notes.models.Notebook
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 data class NoteSearchResult(
-    val notebook: Notebook? = null,
-    val note: Note? = null,
+    val note: Note,
     val title: String,
     val subtitle: String
-) {
-    val isNotebook get() = notebook != null
-}
+)
 
 // Paints a Material SearchView with the commons colors instead of the theme's surface colors, so it matches
 // the rest of the app with any color scheme. Internal parts are looked up by name and skipped if missing.
@@ -97,87 +91,48 @@ class NoteSearchRunner {
 }
 
 class NoteSearchHelper(private val context: Context) {
-    // A notebookId above 0 searches only that notebook, so its notes are the only ones loaded.
     // isStale is polled between notes; a search that went stale returns an empty list.
-    fun search(query: String, notebookId: Long = 0L, isStale: () -> Boolean = { false }): List<NoteSearchResult> {
+    fun search(query: String, isStale: () -> Boolean = { false }): List<NoteSearchResult> {
         val needle = query.trim().lowercase()
         if (needle.isEmpty()) {
             return emptyList()
         }
 
         val results = mutableListOf<NoteSearchResult>()
-        val notebooks = context.notebooksDB.getNotebooks()
-        val notebooksById = notebooks.associateBy { it.id }
-
-        notebooks.filter { (notebookId <= 0L || it.id == notebookId) && it.title.lowercase().contains(needle) }.forEach { notebook ->
-            results.add(
-                NoteSearchResult(
-                    notebook = notebook,
-                    title = notebook.title,
-                    subtitle = context.getString(R.string.notebooks)
-                )
-            )
-        }
-
         val isAsciiNeedle = needle.all { it.code < 128 }
         val isPlainNeedle = needle.all { it.code < 128 && (it.isLetterOrDigit() || it == ' ') }
-        for (note in getNotes(notebookId)) {
+        for (note in context.notesDB.getNotes()) {
             if (isStale()) {
                 return emptyList()
             }
 
-            val notebook = notebooksById[note.notebookId]
-            // Notes in a locked notebook stay out of search, titles and tags included, until it is unlocked
-            if (!NotebookUnlockSession.canShow(notebook)) {
-                continue
-            }
-
-            val includeBody = notebook?.isLocked() != true && !note.isLocked()
-            if (matches(note, needle, includeBody, isAsciiNeedle, isPlainNeedle)) {
-                results.add(
-                    NoteSearchResult(
-                        note = note,
-                        title = note.title,
-                        subtitle = notebook?.title ?: context.getString(R.string.notebooks)
-                    )
-                )
+            if (matches(note, needle, includeBody = !note.isLocked(), isAsciiNeedle, isPlainNeedle)) {
+                results.add(getResult(note))
             }
         }
 
         return results
     }
 
-    fun notesWithTag(tag: String, notebookId: Long = 0L): List<NoteSearchResult> {
+    fun notesWithTag(tag: String): List<NoteSearchResult> {
         val needle = tag.trim().lowercase()
         if (needle.isEmpty()) {
             return emptyList()
         }
 
-        val notebooksById = context.notebooksDB.getNotebooks().associateBy { it.id }
-        return getVisibleNotes(notebooksById, notebookId).filter { note ->
+        return context.notesDB.getNotes().filter { note ->
             note.tagList().any { it.lowercase() == needle }
-        }.map { note ->
-            NoteSearchResult(
-                note = note,
-                title = note.title,
-                subtitle = listOfNotNull(notebooksById[note.notebookId]?.title, note.formattedTags().ifEmpty { null }).joinToString(" · ")
-            )
-        }
+        }.map { getResult(it) }
     }
 
     fun allTags(): List<String> {
-        val notebooksById = context.notebooksDB.getNotebooks().associateBy { it.id }
-        return getVisibleNotes(notebooksById)
+        return context.notesDB.getNotes()
             .flatMap { it.tagList() }
             .distinctBy { it.lowercase() }
             .sortedBy { it.lowercase() }
     }
 
-    private fun getNotes(notebookId: Long) = if (notebookId > 0L) context.notesDB.getNotesInNotebook(notebookId) else context.notesDB.getNotes()
-
-    private fun getVisibleNotes(notebooksById: Map<Long?, Notebook>, notebookId: Long = 0L): List<Note> {
-        return getNotes(notebookId).filter { NotebookUnlockSession.canShow(notebooksById[it.notebookId]) }
-    }
+    private fun getResult(note: Note) = NoteSearchResult(note, note.title, note.formattedTags())
 
     // The cheap checks go first: the title and tags, then the raw stored text, and only then parsing a checklist or counter
     private fun matches(note: Note, needle: String, includeBody: Boolean, isAsciiNeedle: Boolean, isPlainNeedle: Boolean): Boolean {

@@ -8,8 +8,6 @@ Simple-Notes (GPL-3.0) was my favorite FOSS notes app until the project was sold
 
 <div style="display:flex; gap:8px; flex-wrap:wrap;">
 <img alt="Notes" src="graphics/screenshots/screenshot-notes.png" width="22%">
-<img alt="Notebooks" src="graphics/screenshots/screenshot-notebooks.png" width="22%">
-<img alt="Inside notebook" src="graphics/screenshots/screenshot-inside-notebook.png" width="22%">
 <img alt="Customize Widgets HomeScreen" src="graphics/screenshots/screenshot-home-widgets.png" width="22%">
 </div>
 
@@ -21,22 +19,21 @@ APKs are published on [GitHub Releases](https://github.com/t0ma5/tomato-notes/re
 
 ## New features in this fork
 
-The Simple Notes Pro workflow, plus notebooks, locks, and a recycle bin. Still offline, still GPL-3.0.
+The Simple Notes Pro workflow, plus locks, tags, and a recycle bin. Still offline, still GPL-3.0.
 
 **Organize**
-- **Notebooks** — Create, rename, pin, reorder, lock, and delete collections of notes. A toolbar icon switches a two-column notes grid and the notebooks screen (notes is the default).
-- **Search and tags** — Find notes, notebooks, and tags from a full-screen Material 3 search. Move a note to another notebook, or send selected checklist items to a different note.
-- **Recycle bin** — Restore deleted notes and notebooks. Deleting shows an Undo button instead of asking first.
+- **Search and tags** — Find notes and tags from a full-screen Material 3 search. Send selected checklist items to a different note.
+- **Recycle bin** — Restore deleted notes. Deleting shows an Undo button instead of asking first.
 - **Swipe and filter** — Swipe a note card right to pin it, left to delete it. Chips above the grid show only pinned notes, checklists, or locked notes.
 
 **Private**
-- **Lock** a note or a whole notebook with fingerprint, pattern, PIN, or password. Locked content stays hidden in previews, search, widgets, share targets, the recycle bin, and the recents screen until you unlock. A fingerprint lock is never dropped: if no fingerprint can be read, the phone's screen lock unlocks it instead.
+- **Lock** a note with fingerprint, pattern, or PIN. Its content stays hidden in previews, search, widgets, share targets, and the recents screen until you unlock; its title stays visible. A fingerprint lock is never dropped: if no fingerprint can be read, the phone's screen lock unlocks it instead.
 - **Read-only** — Freeze a text note, checklist, or counter so it cannot be edited by accident.
 - **Encrypted exports** — AES-256-GCM with a password (PBKDF2-SHA256 key), or plain text with none. Automatic backups run daily at 06:00 and are always encrypted with a backup password; Settings shows the last and next backup and has Back up now.
 - **No cloud copy** — Notes stay out of Google cloud backup. The phone-to-phone transfer still moves them to a new phone.
 
 **Write**
-- Text notes with Markdown preview, checklists, and counter notes with colored +/− buttons.
+- Text notes with Markdown view and one-tap Copy text, checklists, and counter notes with colored +/− buttons.
 - Undo and redo. Paste as plain text; composing keyboards still work.
 - Checklists: uncheck all, collapse checked items, sort each list on its own.
 - **Checklist export** — Settings export writes checklist items in the order you see, including custom order and done items at the bottom. Import keeps that order.
@@ -44,13 +41,13 @@ The Simple Notes Pro workflow, plus notebooks, locks, and a recycle bin. Still o
 - **Checklist dialogs** — Add and rename keep the text you typed when the phone rotates.
 
 **Home screen**
-- Notes widgets and a notebook widget. Customize widget colors once; every widget updates, or use system colors (Material You) on Android 12+. A widget shows when its note is deleted and comes back when you restore it.
+- Notes widgets. Customize widget colors once; every widget updates, or use system colors (Material You) on Android 12+. A widget shows when its note is deleted and comes back when you restore it.
 
 - **Shortcuts** — Long-press the app icon for New note and New checklist.
 
 **Look and feel**
 - Material 3 with a System default (Material You) theme option under Customize colors.
-- Predictive back, smooth transitions between notebooks, notes, and the editor, and TalkBack labels throughout.
+- Predictive back, smooth transitions between notes and the editor, and TalkBack labels throughout.
 
 **No nags**
 - No donation, rate, or “what’s new” popups. Own app ID (`tomato.notes`) so it can sit next to Simple Notes Pro.

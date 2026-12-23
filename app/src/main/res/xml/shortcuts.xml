@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Static launcher shortcuts (long-press the app icon). MainActivity.checkIntents handles the extras
-     in the current notebook, after its lock (if any) was passed. -->
+<!-- Static launcher shortcuts (long-press the app icon). MainActivity.checkIntents handles the extras. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"

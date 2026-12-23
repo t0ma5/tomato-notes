@@ -4,6 +4,8 @@ import android.accounts.NetworkErrorException
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -13,6 +15,7 @@ import android.graphics.drawable.Icon
 import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.text.method.ArrowKeyMovementMethod
@@ -46,11 +49,11 @@ import tomato.notes.extensions.*
 import tomato.notes.fragments.TextFragment
 import tomato.notes.fragments.noteIoExecutor
 import tomato.notes.helpers.*
+import tomato.notes.models.ChecklistItem
 import tomato.notes.models.MAX_NOTE_FILE_BYTES
 import tomato.notes.models.Note
 import tomato.notes.models.NoteFileTooLargeException
 import tomato.notes.models.NoteType
-import tomato.notes.models.Notebook
 import tomato.notes.models.readNoteText
 import java.io.File
 import java.util.*
@@ -68,7 +71,6 @@ class MainActivity : SimpleActivity() {
     private lateinit var mCurrentNote: Note
     private var mNotes = listOf<Note>()
     private var mAdapter: NotesPagerAdapter? = null
-    private var currentNotebookId: Long = 1L
     private var noteViewWithTextSelected: MyEditText? = null
     private var saveNoteButton: MenuItem? = null
 
@@ -81,14 +83,8 @@ class MainActivity : SimpleActivity() {
     private var searchMatches = emptyList<Int>()
     private var isSearchActive = false
 
-    private var pendingFirstNotePrompt = false
-
-    // The notebook whose notes are shown, null until its lock (if any) was passed
-    private var currentNotebook: Notebook? = null
-    private var isNotebookShown = false
-    private var isUnlockPromptShowing = false
-    // onShown actions of showNotebook calls that arrived while an unlock prompt was already open
-    private val pendingOnShown = mutableListOf<() -> Unit>()
+    // True once the notes were loaded into the pager
+    private var areNotesShown = false
     private var lastSelectedPage = 0
     private var pendingNotePicker = false
     private var useSharedAxisMotion = false
@@ -125,25 +121,9 @@ class MainActivity : SimpleActivity() {
         searchNextBtn = findViewById(com.simplemobiletools.commons.R.id.search_next)
         searchClearBtn = findViewById(com.simplemobiletools.commons.R.id.search_clear)
 
-        currentNotebookId = intent.getLongExtra(NOTEBOOK_ID, config.currentNotebookId).takeIf { it > 0L }
-            ?: config.currentNotebookId
-        pendingFirstNotePrompt = intent.getBooleanExtra(OPEN_NEW_NOTE_DIALOG, false)
-
         // widgets send 0 when their note is gone, treat it like no note
         val noteToOpen = intent.getLongExtra(OPEN_NOTE_ID, -1L).takeIf { it > 0L } ?: -1L
         val hasNoIntent = intent.action.isNullOrEmpty() && noteToOpen == -1L
-        val launchIntent = intent
-        if (noteToOpen > 0L) {
-            NotesHelper(this).getNoteWithId(noteToOpen) { note ->
-                showNotebook(note?.notebookId ?: currentNotebookId, if (note != null) noteToOpen else null) {
-                    checkIntents(launchIntent)
-                }
-            }
-        } else {
-            showNotebook(currentNotebookId, null) {
-                checkIntents(launchIntent)
-            }
-        }
         binding.pagerTabStrip.drawFullUnderline = false
         val textSize = getPercentageFontSize()
         binding.pagerTabStrip.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
@@ -176,28 +156,36 @@ class MainActivity : SimpleActivity() {
         wasInit = true
 
         setupSearchButtons()
+
+        // Last, as everything above must be set up before the notes show
+        val launchIntent = intent
+        if (noteToOpen > 0L) {
+            NotesHelper(this).getNoteWithId(noteToOpen) { note ->
+                showNotes(if (note != null) noteToOpen else null) {
+                    checkIntents(launchIntent)
+                }
+            }
+        } else {
+            showNotes(null) {
+                checkIntents(launchIntent)
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         setupPrimaryToolbar(binding.mainToolbar, if (isTaskRoot) NavigationIcon.None else NavigationIcon.Arrow)
-        if (isNotebookShown) {
-            if (!NotebookUnlockSession.canShow(currentNotebook)) {
-                // the app went to the background since the notebook was unlocked
-                relockCurrentNotebook()
-            } else {
-                if (storedEnableLineWrap != config.enableLineWrap) {
-                    initViewPager()
-                }
+        if (areNotesShown) {
+            if (storedEnableLineWrap != config.enableLineWrap) {
+                initViewPager()
+            }
 
-                // a count is enough to notice notes added or removed elsewhere, no need to load every note body
-                val notebookId = currentNotebookId
-                ensureBackgroundThread {
-                    val noteCount = notesDB.getNoteCountInNotebook(notebookId)
-                    runOnUiThread {
-                        if (isNotebookShown && notebookId == currentNotebookId && mNotes.size != noteCount && !isFinishing && !isDestroyed) {
-                            initViewPager()
-                        }
+            // a count is enough to notice notes added or removed elsewhere, no need to load every note body
+            ensureBackgroundThread {
+                val noteCount = notesDB.getNoteCount()
+                runOnUiThread {
+                    if (mNotes.size != noteCount && !isFinishing && !isDestroyed) {
+                        initViewPager()
                     }
                 }
             }
@@ -272,7 +260,7 @@ class MainActivity : SimpleActivity() {
             }
             findItem(R.id.edit_tags).isVisible = mNotes.isNotEmpty() && ::mCurrentNote.isInitialized
             findItem(R.id.new_note).isVisible = true
-            findItem(R.id.move_note).isVisible = mNotes.isNotEmpty()
+            findItem(R.id.copy_note).isVisible = mNotes.isNotEmpty()
             findItem(R.id.share).isVisible = mNotes.isNotEmpty()
             findItem(R.id.export_as_file).isVisible = mNotes.isNotEmpty()
             findItem(R.id.print).isVisible = mNotes.isNotEmpty()
@@ -284,9 +272,9 @@ class MainActivity : SimpleActivity() {
         }
 
         binding.pagerTabStrip.beGone()
-        if (isNotebookShown && mNotes.isEmpty()) {
+        if (areNotesShown && mNotes.isEmpty()) {
             // mCurrentNote may still be the note that was just deleted
-            currentNotebook?.title?.let { binding.mainToolbar.title = it }
+            binding.mainToolbar.title = getString(R.string.app_launcher_name)
         } else if (::mCurrentNote.isInitialized) {
             binding.mainToolbar.title = mCurrentNote.title
         }
@@ -309,6 +297,7 @@ class MainActivity : SimpleActivity() {
                 R.id.rename_note -> fragment?.handleUnlocking { displayRenameDialog() }
                 R.id.markdown_preview -> fragment?.handleUnlocking { toggleMarkdownPreview() }
                 R.id.edit_tags -> fragment?.handleUnlocking { displayTagsDialog() }
+                R.id.copy_note -> fragment?.handleUnlocking { copyNote() }
                 R.id.share -> fragment?.handleUnlocking { shareText() }
                 R.id.cab_create_shortcut -> createShortcut()
                 R.id.lock_note -> lockNote()
@@ -318,7 +307,6 @@ class MainActivity : SimpleActivity() {
                 R.id.import_folder -> openFolder()
                 R.id.export_as_file -> fragment?.handleUnlocking { tryExportAsFile() }
                 R.id.print -> fragment?.handleUnlocking { printText() }
-                R.id.move_note -> fragment?.handleUnlocking { moveNoteToNotebook() }
                 R.id.delete_note -> fragment?.handleUnlocking { displayDeleteNotePrompt() }
                 R.id.remove_done_items -> fragment?.handleUnlocking { removeDoneItems() }
                 R.id.uncheck_all_items -> fragment?.handleUnlocking { uncheckAllItems() }
@@ -381,11 +369,11 @@ class MainActivity : SimpleActivity() {
         updateBackCallback()
     }
 
-    // Call whenever the search opens or closes, the text changes or is saved, the page or notebook changes,
+    // Call whenever the search opens or closes, the text changes or is saved, the page changes,
     // or the autosave setting may have changed
     fun updateBackCallback() {
         backPressedCallback.isEnabled = isSearchActive ||
-            (isNotebookShown && !config.autosaveNotes && mAdapter?.anyHasUnsavedEdits() == true)
+            (!config.autosaveNotes && mAdapter?.anyHasUnsavedEdits() == true)
     }
 
     override fun finish() {
@@ -400,34 +388,23 @@ class MainActivity : SimpleActivity() {
         setIntent(intent)
         // reused from the notes lists (slides back to them) or from a widget (system transitions)
         useSharedAxisMotion = setupSharedAxisTransitions()
-        // widgets send 0 when their note or notebook is gone, treat it like none
+        // widgets send 0 when their note is gone, treat it like none
         val wantedNoteId = intent.getLongExtra(OPEN_NOTE_ID, -1L).takeIf { it > 0L } ?: -1L
-        val wantedNotebookId = intent.getLongExtra(NOTEBOOK_ID, -1L)
-        pendingFirstNotePrompt = intent.getBooleanExtra(OPEN_NEW_NOTE_DIALOG, false)
         if (wantedNoteId > 0L) {
             NotesHelper(this).getNoteWithId(wantedNoteId) { note ->
-                if (note != null && (note.notebookId != currentNotebookId || !isNotebookShown)) {
-                    showNotebook(note.notebookId, wantedNoteId) {
-                        checkIntents(intent)
-                    }
-                } else if (isNotebookShown) {
-                    binding.viewPager.currentItem = getWantedNoteIndex(if (note != null) wantedNoteId else null)
-                    checkIntents(intent)
-                } else {
-                    showNotebook(currentNotebookId, null) {
-                        checkIntents(intent)
-                    }
-                }
+                openNoteFromIntent(intent, if (note != null) wantedNoteId else null)
             }
-        } else if (wantedNotebookId > 0L && (wantedNotebookId != currentNotebookId || !isNotebookShown)) {
-            showNotebook(wantedNotebookId, null) {
-                checkIntents(intent)
-            }
-        } else if (isNotebookShown) {
-            binding.viewPager.currentItem = getWantedNoteIndex(null)
+        } else {
+            openNoteFromIntent(intent, null)
+        }
+    }
+
+    private fun openNoteFromIntent(intent: Intent, wantedNoteId: Long?) {
+        if (areNotesShown) {
+            binding.viewPager.currentItem = getWantedNoteIndex(wantedNoteId)
             checkIntents(intent)
         } else {
-            showNotebook(currentNotebookId, null) {
+            showNotes(wantedNoteId) {
                 checkIntents(intent)
             }
         }
@@ -449,7 +426,6 @@ class MainActivity : SimpleActivity() {
     private fun isCurrentItemCounter() = if (::mCurrentNote.isInitialized) mCurrentNote.type == NoteType.TYPE_COUNTER else false
 
     // NEW_TEXT_NOTE / NEW_CHECKLIST come from the static launcher shortcuts (res/xml/shortcuts.xml).
-    // This runs from showNotebook's onShown, so the notebook lock was passed first.
     private fun checkIntents(intent: Intent) {
         intent.apply {
             if (action == Intent.ACTION_SEND && type == MIME_TEXT_PLAIN) {
@@ -469,7 +445,6 @@ class MainActivity : SimpleActivity() {
                     } else if (intent.getBooleanExtra(NEW_TEXT_NOTE, false)) {
                         val newTextNote = Note(
                             id = null,
-                            notebookId = currentNotebookId,
                             title = getCurrentFormattedDateTime(),
                             value = "",
                             type = NoteType.TYPE_TEXT,
@@ -481,7 +456,6 @@ class MainActivity : SimpleActivity() {
                     } else if (intent.getBooleanExtra(NEW_CHECKLIST, false)) {
                         val newChecklist = Note(
                             id = null,
-                            notebookId = currentNotebookId,
                             title = getCurrentFormattedDateTime(),
                             value = "",
                             type = NoteType.TYPE_CHECKLIST,
@@ -509,17 +483,13 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun handleTextIntent(text: String) {
-        NotesHelper(this).getNotesInNotebook(currentNotebookId) {
-            if (!isNotebookShown || !NotebookUnlockSession.canShow(currentNotebook)) {
-                return@getNotesInNotebook
-            }
-
+        NotesHelper(this).getNotes {
             // locked notes are offered only while unlocked on screen
             val notes = it.filter { note -> !note.isLocked() || isNoteContentShown(note.id) }
 
             if (notes.isEmpty()) {
                 displayNewNoteDialog(value = text)
-                return@getNotesInNotebook
+                return@getNotes
             }
 
             val list = arrayListOf<RadioItem>().apply {
@@ -548,7 +518,7 @@ class MainActivity : SimpleActivity() {
                 return@getNoteIdWithPath
             }
 
-            NotesHelper(this).getNotesInNotebook(currentNotebookId) {
+            NotesHelper(this).getNotes {
                 mNotes = it
                 importUri(uri)
             }
@@ -556,7 +526,12 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun initViewPager(wantedNoteId: Long? = null) {
-        NotesHelper(this).getNotesInNotebook(currentNotebookId) { notes ->
+        NotesHelper(this).getNotes { notes ->
+            if (isFinishing || isDestroyed) {
+                return@getNotes
+            }
+
+            areNotesShown = true
             // A fingerprint lock is never removed here when no fingerprint can be read: the note stays locked,
             // and unlocking it offers the device's screen lock instead (see performNoteSecurityCheck)
             mNotes = notes
@@ -568,11 +543,7 @@ class MainActivity : SimpleActivity() {
                 updateSecureFlag()
                 updateEmptyState()
                 updateBackCallback()
-                if (pendingFirstNotePrompt) {
-                    pendingFirstNotePrompt = false
-                    displayNewNoteDialog()
-                }
-                return@getNotesInNotebook
+                return@getNotes
             }
 
             mCurrentNote = mNotes[0]
@@ -592,13 +563,12 @@ class MainActivity : SimpleActivity() {
             updateSecureFlag()
             updateEmptyState()
             updateBackCallback()
-            pendingFirstNotePrompt = false
         }
     }
 
-    // Shown over the blank pager while the shown notebook has no notes
+    // Shown over the blank pager while there are no notes
     private fun updateEmptyState() {
-        binding.mainEmptyState.beVisibleIf(isNotebookShown && mNotes.isEmpty())
+        binding.mainEmptyState.beVisibleIf(areNotesShown && mNotes.isEmpty())
     }
 
     private fun updateEmptyStateColors() {
@@ -614,74 +584,18 @@ class MainActivity : SimpleActivity() {
         }
     }
 
-    // Shows the notebook's notes only after its lock was passed. An unlock earlier in this session
-    // (in-app navigation that just prompted) counts, so the user isn't asked twice.
-    private fun showNotebook(notebookId: Long, wantedNoteId: Long?, onShown: (() -> Unit)? = null) {
-        NotebooksHelper(this).getNotebookWithId(notebookId) { notebook ->
-            if (isFinishing || isDestroyed) {
-                return@getNotebookWithId
-            }
-
-            val show = {
-                currentNotebookId = notebookId
-                currentNotebook = notebook
-                config.currentNotebookId = notebookId
-                isNotebookShown = true
-                binding.viewPager.beVisible()
-                initViewPager(wantedNoteId)
-                onShown?.invoke()
-                val pending = pendingOnShown.toList()
-                pendingOnShown.clear()
-                pending.forEach { it() }
-                if (pendingNotePicker) {
-                    pendingNotePicker = false
-                    displayOpenNoteDialog()
-                }
-            }
-
-            if (NotebookUnlockSession.canShow(notebook)) {
-                show()
-            } else if (isUnlockPromptShowing) {
-                onShown?.let { pendingOnShown.add(it) }
-            } else {
-                isUnlockPromptShowing = true
-                unlockNotebookIfNeeded(notebook, onCancel = {
-                    isUnlockPromptShowing = false
-                    pendingOnShown.clear()
-                    onNotebookUnlockCanceled()
-                }) {
-                    isUnlockPromptShowing = false
-                    show()
-                }
-            }
-        }
-    }
-
-    // Nothing of the notebook was shown yet (or it was hidden again), so there is nothing to stay on
-    private fun onNotebookUnlockCanceled() {
-        if (!isNotebookShown) {
-            finish()
-        }
-    }
-
-    // Hides the current notebook's notes and asks for its lock again
-    private fun relockCurrentNotebook() {
-        if (isUnlockPromptShowing) {
+    // Loads the notes into the pager; onShown handles what the launching intent asked for
+    private fun showNotes(wantedNoteId: Long?, onShown: () -> Unit) {
+        if (isFinishing || isDestroyed) {
             return
         }
 
-        if (config.autosaveNotes) {
-            mAdapter?.saveAllFragmentTexts()
+        initViewPager(wantedNoteId)
+        onShown()
+        if (pendingNotePicker) {
+            pendingNotePicker = false
+            displayOpenNoteDialog()
         }
-        isNotebookShown = false
-        if (isSearchActive) {
-            closeSearch()
-        }
-        hideKeyboard()
-        binding.viewPager.beInvisible()
-        updateEmptyState()
-        updateBackCallback()
-        showNotebook(currentNotebookId, if (::mCurrentNote.isInitialized) mCurrentNote.id else null)
     }
 
     private fun isNoteContentShown(noteId: Long?): Boolean {
@@ -689,12 +603,11 @@ class MainActivity : SimpleActivity() {
         return index != -1 && mAdapter?.getFragment(index)?.shouldShowLockedContent == true
     }
 
-    // FLAG_SECURE while a locked notebook or an unlocked locked note is on screen
+    // FLAG_SECURE while an unlocked locked note is on screen
     fun updateSecureFlag() {
-        val notebookLocked = isNotebookShown && currentNotebook?.isLocked() == true
         val lockedNoteShown = ::mCurrentNote.isInitialized && mCurrentNote.isLocked() &&
             getCurrentFragment()?.shouldShowLockedContent == true
-        setSecureContent(notebookLocked || lockedNoteShown)
+        setSecureContent(lockedNoteShown)
     }
 
     fun refreshChecklistNote(noteId: Long) {
@@ -862,7 +775,7 @@ class MainActivity : SimpleActivity() {
     private fun updateSelectedNote(id: Long) {
         config.currentNoteId = id
         if (mNotes.isEmpty()) {
-            NotesHelper(this).getNotesInNotebook(currentNotebookId) {
+            NotesHelper(this).getNotes {
                 mNotes = it
                 updateSelectedNote(id)
             }
@@ -885,7 +798,6 @@ class MainActivity : SimpleActivity() {
             activity = this,
             title = title,
             setChecklistAsDefault = setChecklistAsDefault,
-            notebookId = currentNotebookId,
             callback = { note ->
                 note.value = value
                 note.path = path
@@ -1064,7 +976,6 @@ class MainActivity : SimpleActivity() {
         if (!canSyncNoteWithFile) {
             val note = Note(
                 id = null,
-                notebookId = currentNotebookId,
                 title = noteTitle,
                 value = content,
                 type = noteType,
@@ -1084,7 +995,6 @@ class MainActivity : SimpleActivity() {
                 val path = if (syncFile) uri.toString() else ""
                 val note = Note(
                     id = null,
-                    notebookId = currentNotebookId,
                     title = noteTitle,
                     value = content,
                     type = noteType,
@@ -1148,7 +1058,7 @@ class MainActivity : SimpleActivity() {
                 FilePickerDialog(this, pickFile = false, canAddShowHiddenButton = true) {
                     openFolder(it) {
                         ImportFolderDialog(this, it.path) {
-                            NotesHelper(this).getNotesInNotebook(currentNotebookId) {
+                            NotesHelper(this).getNotes {
                                 mNotes = it
                                 showSaveButton = false
                                 initViewPager()
@@ -1520,11 +1430,11 @@ class MainActivity : SimpleActivity() {
         }
     }
 
-    // Only clears the note's deleted mark, so its notebook, order, pin and lock stay as they were
+    // Only clears the note's deleted mark, so its order, pin and lock stay as they were
     private fun undoDeleteNote(note: Note) {
         val noteId = note.id ?: return
         RecycleBinHelper(this).restoreNote(note) {
-            if (isFinishing || isDestroyed || !isNotebookShown || note.notebookId != currentNotebookId) {
+            if (isFinishing || isDestroyed) {
                 return@restoreNote
             }
             config.currentNoteId = noteId
@@ -1534,7 +1444,7 @@ class MainActivity : SimpleActivity() {
 
     // fileToDelete is the deleted note's linked file when the user chose to delete it too
     private fun refreshNotes(noteToShow: Note?, deletedNote: Note, fileToDelete: String?) {
-        NotesHelper(this).getNotesInNotebook(currentNotebookId) {
+        NotesHelper(this).getNotes {
             mNotes = it
             if (mNotes.isEmpty()) {
                 initViewPager()
@@ -1564,7 +1474,7 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun displayOpenNoteDialog() {
-        OpenNoteDialog(this, currentNotebookId) { noteId, newNote ->
+        OpenNoteDialog(this) { noteId, newNote ->
             if (newNote == null) {
                 updateSelectedNote(noteId)
             } else {
@@ -1595,6 +1505,43 @@ class MainActivity : SimpleActivity() {
             }
         }
         return 0
+    }
+
+    // Plain text to the clipboard: a text note as it is, a checklist or counter with one item per line in on-screen order
+    @SuppressLint("NewApi")
+    private fun copyNote() {
+        val text = when (mCurrentNote.type) {
+            NoteType.TYPE_TEXT -> getCurrentNoteText()
+            NoteType.TYPE_CHECKLIST -> {
+                val items = getPagerAdapter().getNoteChecklistRawItems(binding.viewPager.currentItem)?.filter { !it.isSectionHeader() }.orEmpty()
+                ChecklistItem.displayOrder(items, config.getChecklistSorting(mCurrentNote.id), config.moveDoneChecklistItems)
+                    .joinToString("\n") { it.title }
+            }
+
+            NoteType.TYPE_COUNTER -> getPagerAdapter().getNoteCounterRawItems(binding.viewPager.currentItem)
+                ?.joinToString("\n") { "${it.title}: ${it.count}" }
+        }
+
+        if (text.isNullOrEmpty()) {
+            toast(R.string.nothing_to_copy)
+            return
+        }
+
+        try {
+            val clip = ClipData.newPlainText(getString(R.string.app_launcher_name), text)
+            if (mCurrentNote.isLocked() && isNougatPlus()) {
+                // ClipDescription.EXTRA_IS_SENSITIVE: Android 13+ hides the text in its clipboard preview
+                clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+            }
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+            // Android 13+ shows its own confirmation
+            if (!isTiramisuPlus()) {
+                toast(R.string.note_copied)
+            }
+        } catch (e: Exception) {
+            // a very long note can be over the size limit of the clipboard
+            showErrorToast(e)
+        }
     }
 
     private fun shareText() {
@@ -1721,9 +1668,6 @@ class MainActivity : SimpleActivity() {
         }
     }
 
-    // True while the notes of a locked notebook are on screen
-    fun isShownNotebookLocked() = isNotebookShown && currentNotebook?.isLocked() == true
-
     // A page changed its note's linked file (stopped linking), keep the list entry in line
     fun notePathChanged(noteId: Long, path: String) {
         mNotes.firstOrNull { it.id == noteId }?.path = path
@@ -1769,36 +1713,6 @@ class MainActivity : SimpleActivity() {
         SortChecklistDialog(this, mCurrentNote.id) {
             getPagerAdapter().refreshChecklist(binding.viewPager.currentItem)
             updateWidgets()
-        }
-    }
-
-    fun onMoveNoteRequested() {
-        moveNoteToNotebook()
-    }
-
-    private fun moveNoteToNotebook() {
-        NotebooksHelper(this).getNotebooks { notebooks ->
-            val otherNotebooks = notebooks.filter { it.id != currentNotebookId }
-            if (otherNotebooks.isEmpty()) {
-                toast(R.string.no_other_notebooks)
-                return@getNotebooks
-            }
-
-            val notebookNames = otherNotebooks.map { it.title }.toTypedArray()
-            androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle(R.string.select_target_notebook)
-                .setItems(notebookNames) { _, which ->
-                    val targetNotebookId = otherNotebooks[which].id!!
-                    val note = mCurrentNote
-                    val noteId = note.id ?: return@setItems
-                    NotesHelper(this).updateNote({ updateNotebook(noteId, targetNotebookId) }) {
-                        note.notebookId = targetNotebookId
-                        toast(R.string.note_moved_successfully)
-                        initViewPager()
-                    }
-                }
-                .setNegativeButton(com.simplemobiletools.commons.R.string.cancel, null)
-                .show()
         }
     }
 }

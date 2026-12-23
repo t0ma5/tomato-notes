@@ -11,11 +11,8 @@ interface NotesDao {
     @Query("SELECT * FROM notes WHERE deleted_ts = 0 ORDER BY sort_order ASC, title COLLATE UNICODE ASC")
     fun getNotes(): List<Note>
 
-    @Query("SELECT * FROM notes WHERE notebook_id = :notebookId AND deleted_ts = 0 ORDER BY sort_order ASC, title COLLATE UNICODE ASC")
-    fun getNotesInNotebook(notebookId: Long): List<Note>
-
-    @Query("SELECT COUNT(*) FROM notes WHERE notebook_id = :notebookId AND deleted_ts = 0")
-    fun getNoteCountInNotebook(notebookId: Long): Int
+    @Query("SELECT COUNT(*) FROM notes WHERE deleted_ts = 0")
+    fun getNoteCount(): Int
 
     @Query("SELECT MAX(sort_order) FROM notes WHERE deleted_ts = 0")
     fun getMaxSortOrder(): Int?
@@ -32,17 +29,8 @@ interface NotesDao {
     @Query("SELECT id FROM notes WHERE title = :title COLLATE NOCASE AND deleted_ts = 0")
     fun getNoteIdWithTitle(title: String): Long?
 
-    @Query("SELECT id FROM notes WHERE notebook_id = :notebookId AND title = :title COLLATE NOCASE AND deleted_ts = 0")
-    fun getNoteIdWithTitleInNotebook(title: String, notebookId: Long): Long?
-
     @Query("SELECT id FROM notes WHERE title = :title AND deleted_ts = 0")
     fun getNoteIdWithTitleCaseSensitive(title: String): Long?
-
-    @Query("SELECT id FROM notes WHERE notebook_id = :notebookId AND title = :title AND deleted_ts = 0")
-    fun getNoteIdWithTitleCaseSensitiveInNotebook(title: String, notebookId: Long): Long?
-
-    @Query("UPDATE notes SET notebook_id = :targetNotebookId WHERE notebook_id = :sourceNotebookId")
-    fun moveNotesToNotebook(sourceNotebookId: Long, targetNotebookId: Long)
 
     @Query("UPDATE notes SET pinned = :pinned WHERE id = :id")
     fun updatePinned(id: Long, pinned: Int)
@@ -53,23 +41,14 @@ interface NotesDao {
     @Query("UPDATE notes SET deleted_ts = :deletedTs WHERE id = :id")
     fun updateDeletedTs(id: Long, deletedTs: Long)
 
-    @Query("UPDATE notes SET deleted_ts = :deletedTs WHERE notebook_id = :notebookId AND deleted_ts = 0")
-    fun markNotesDeletedInNotebook(notebookId: Long, deletedTs: Long)
-
     @Query("UPDATE notes SET deleted_ts = 0 WHERE id = :id")
     fun restoreNote(id: Long)
-
-    @Query("UPDATE notes SET deleted_ts = 0 WHERE notebook_id = :notebookId AND deleted_ts = :deletedTs")
-    fun restoreNotesInNotebook(notebookId: Long, deletedTs: Long)
 
     @Query("DELETE FROM notes WHERE deleted_ts > 0 AND deleted_ts < :olderThan")
     fun permanentlyDeleteNotesOlderThan(olderThan: Long)
 
     @Query("DELETE FROM notes WHERE deleted_ts > 0")
     fun permanentlyDeleteAllDeletedNotes()
-
-    @Query("DELETE FROM notes WHERE notebook_id = :notebookId AND deleted_ts > 0")
-    fun permanentlyDeleteNotesInNotebook(notebookId: Long)
 
     @Query("SELECT COUNT(*) FROM notes WHERE deleted_ts > 0")
     fun getDeletedNoteCount(): Int
@@ -91,9 +70,6 @@ interface NotesDao {
 
     @Query("UPDATE notes SET tags = :tags WHERE id = :id")
     fun updateTags(id: Long, tags: String)
-
-    @Query("UPDATE notes SET notebook_id = :notebookId WHERE id = :id")
-    fun updateNotebook(id: Long, notebookId: Long)
 
     @Query("UPDATE notes SET path = :path WHERE id = :id")
     fun updatePath(id: Long, path: String)

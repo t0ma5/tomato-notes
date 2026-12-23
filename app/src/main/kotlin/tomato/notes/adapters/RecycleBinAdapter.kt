@@ -5,17 +5,18 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.getProperTextColor
 import tomato.notes.databinding.ItemRecycleBinBinding
 import tomato.notes.extensions.getPrimaryTextColor
-import tomato.notes.models.RecycleBinItem
+import tomato.notes.models.Note
 
 // ListAdapter calculates the diff on a background thread; rows compare by id and the two shown lines
 class RecycleBinAdapter(
-    items: List<RecycleBinItem>,
-    private val restoreClick: (RecycleBinItem) -> Unit,
-    private val deleteClick: (RecycleBinItem) -> Unit
-) : ListAdapter<RecycleBinItem, RecycleBinAdapter.ViewHolder>(DIFF_CALLBACK) {
+    items: List<Note>,
+    private val restoreClick: (Note) -> Unit,
+    private val deleteClick: (Note) -> Unit
+) : ListAdapter<Note, RecycleBinAdapter.ViewHolder>(DIFF_CALLBACK) {
 
     init {
         updateItems(items)
@@ -33,7 +34,9 @@ class RecycleBinAdapter(
         val context = holder.itemView.context
         holder.binding.recycleBinTitle.text = item.title
         holder.binding.recycleBinTitle.setTextColor(context.getPrimaryTextColor())
-        holder.binding.recycleBinSubtitle.text = item.subtitle
+        val tags = item.formattedTags()
+        holder.binding.recycleBinSubtitle.beVisibleIf(tags.isNotEmpty())
+        holder.binding.recycleBinSubtitle.text = tags
         holder.binding.recycleBinSubtitle.setTextColor(context.getProperTextColor())
         holder.binding.recycleBinRestore.setTextColor(context.getPrimaryTextColor())
         holder.binding.recycleBinDelete.setTextColor(context.getProperTextColor())
@@ -46,17 +49,17 @@ class RecycleBinAdapter(
         }
     }
 
-    fun updateItems(newItems: List<RecycleBinItem>) {
+    fun updateItems(newItems: List<Note>) {
         submitList(newItems.ifEmpty { null })
     }
 
     companion object {
-        private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<RecycleBinItem>() {
-            override fun areItemsTheSame(oldItem: RecycleBinItem, newItem: RecycleBinItem) =
-                oldItem.note?.id == newItem.note?.id && oldItem.notebook?.id == newItem.notebook?.id
+        private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<Note>() {
+            override fun areItemsTheSame(oldItem: Note, newItem: Note) =
+                oldItem.id == newItem.id
 
-            override fun areContentsTheSame(oldItem: RecycleBinItem, newItem: RecycleBinItem) =
-                oldItem.title == newItem.title && oldItem.subtitle == newItem.subtitle
+            override fun areContentsTheSame(oldItem: Note, newItem: Note) =
+                oldItem.title == newItem.title && oldItem.tags == newItem.tags
         }
     }
 }

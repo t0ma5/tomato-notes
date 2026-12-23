@@ -14,7 +14,6 @@ import tomato.notes.R
 import tomato.notes.R.id.widget_text_holder
 import tomato.notes.extensions.config
 import tomato.notes.extensions.getPercentageFontSize
-import tomato.notes.extensions.notebooksDB
 import tomato.notes.extensions.notesDB
 import tomato.notes.helpers.*
 import tomato.notes.models.ChecklistItem
@@ -43,8 +42,6 @@ class WidgetAdapter(val context: Context, val intent: Intent) : RemoteViewsServi
     private var note: Note? = null
     private var checklistItems = mutableListOf<ChecklistItem>()
     private var counterItems = mutableListOf<CounterItem>()
-    private var notebookNotes = listOf<Note>()
-    private var isNotebookWidget = false
 
     // When set, the widget shows only this text (locked, deleted or missing content)
     private var placeholder: String? = null
@@ -57,17 +54,6 @@ class WidgetAdapter(val context: Context, val intent: Intent) : RemoteViewsServi
 
         placeholder?.let {
             return getTextRow(it, textSize, placeholderOpenNoteId)
-        }
-
-        if (isNotebookWidget) {
-            val rowNote = notebookNotes.getOrNull(position)
-            // Home screen widgets never show a locked note's title
-            val title = when {
-                rowNote == null -> ""
-                rowNote.isLocked() -> context.getString(R.string.widget_locked_note)
-                else -> rowNote.title
-            }
-            return getTextRow(title, textSize, rowNote?.id ?: 0L)
         }
 
         if (note == null) {
@@ -177,30 +163,16 @@ class WidgetAdapter(val context: Context, val intent: Intent) : RemoteViewsServi
         note = null
         checklistItems = mutableListOf()
         counterItems = mutableListOf()
-        notebookNotes = listOf()
-
-        val notebookId = intent.getLongExtra(NOTEBOOK_ID, 0L)
-        isNotebookWidget = intent.hasExtra(NOTEBOOK_ID)
-        if (isNotebookWidget) {
-            val notebook = context.notebooksDB.getNotebookWithId(notebookId)
-            when {
-                notebook == null || notebook.isDeleted() -> placeholder = context.getString(R.string.widget_notebook_unavailable)
-                notebook.isLocked() -> placeholder = context.getString(R.string.note_content_locked)
-                else -> notebookNotes = context.notesDB.getNotesInNotebook(notebookId)
-            }
-            return
-        }
 
         val noteId = intent.getLongExtra(NOTE_ID, 0L)
         val loadedNote = context.notesDB.getNoteWithId(noteId)
-        val notebook = loadedNote?.let { context.notebooksDB.getNotebookWithId(it.notebookId) }
         if (loadedNote == null || loadedNote.isDeleted()) {
             placeholder = context.getString(R.string.widget_note_unavailable)
             return
         }
 
         // Never show locked content on the home screen, even if unlocked in the app
-        if (loadedNote.isLocked() || notebook?.isLocked() == true) {
+        if (loadedNote.isLocked()) {
             placeholder = context.getString(R.string.note_content_locked)
             placeholderOpenNoteId = noteId
             return
@@ -253,7 +225,6 @@ class WidgetAdapter(val context: Context, val intent: Intent) : RemoteViewsServi
     override fun getCount(): Int {
         return when {
             placeholder != null -> 1
-            isNotebookWidget -> notebookNotes.size
             note?.type == NoteType.TYPE_CHECKLIST -> checklistItems.size
             else -> 1
         }

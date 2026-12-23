@@ -42,7 +42,7 @@ class RenameNoteDialog(val activity: SimpleActivity, val note: Note, val callbac
         val noteId = note.id ?: return
         when {
             title.isEmpty() -> activity.toast(R.string.no_title)
-            activity.notesDB.getNoteIdWithTitleCaseSensitiveInNotebook(title, note.notebookId) != null -> activity.toast(R.string.title_taken)
+            activity.notesDB.getNoteIdWithTitleCaseSensitive(title) != null -> activity.toast(R.string.title_taken)
             else -> {
                 val path = note.path
                 // a content URI has no file name of ours to rename, only the note's title changes

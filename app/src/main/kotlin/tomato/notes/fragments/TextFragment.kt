@@ -389,9 +389,9 @@ class TextFragment : NoteFragment() {
         setTextWatcher()
     }
 
-    // A locked note, or any note in a locked notebook, never feeds the keyboard's learning, whatever the incognito setting says
+    // A locked note never feeds the keyboard's learning, whatever the incognito setting says
     private fun getWantedImeOptions(currentOptions: Int): Int {
-        val isProtected = note?.isLocked() == true || (activity as? MainActivity)?.isShownNotebookLocked() == true
+        val isProtected = note?.isLocked() == true
         return if (config?.useIncognitoMode == true || isProtected) {
             currentOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         } else {

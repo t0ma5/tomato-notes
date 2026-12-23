@@ -22,7 +22,6 @@ import tomato.notes.dialogs.ManageAutoBackupsDialog
 import tomato.notes.extensions.*
 import tomato.notes.helpers.*
 import tomato.notes.models.Note
-import tomato.notes.models.Notebook
 import tomato.notes.models.Widget
 import tomato.notes.models.BackupData
 import tomato.notes.models.BackupSettings
@@ -65,7 +64,7 @@ class SettingsActivity : SimpleActivity() {
         setupShowWordCount()
         setupEnableLineWrap()
         setupFontSize()
-        setupNotebookColumns()
+        setupNoteColumns()
         setupGravity()
         setupCursorPlacement()
         setupIncognitoMode()
@@ -111,16 +110,12 @@ class SettingsActivity : SimpleActivity() {
     private val saveDocument = registerForActivityResult(ActivityResultContracts.CreateDocument(notesFileType)) { uri ->
         if (uri != null) {
             toast(com.simplemobiletools.commons.R.string.exporting)
-            NotesHelper(this).getNotes { allNotes ->
-                // Locked notebooks first, then the per-note locks of what is left
-                unlockNotebooksForExport(allNotes) { notes ->
-                    val skippedNotes = allNotes.size - notes.size
-                    requestUnlockNotes(notes) { unlockedNotes ->
-                        val notLockedNotes = notes.filterNot { it.isLocked() }
-                        val notesToExport = unlockedNotes + notLockedNotes
-                        exportNotes(notesToExport, uri, pendingExportPassword, skippedNotes)
-                        pendingExportPassword = null
-                    }
+            NotesHelper(this).getNotes { notes ->
+                requestUnlockNotes(notes) { unlockedNotes ->
+                    val notLockedNotes = notes.filterNot { it.isLocked() }
+                    val notesToExport = unlockedNotes + notLockedNotes
+                    exportNotes(notesToExport, uri, pendingExportPassword)
+                    pendingExportPassword = null
                 }
             }
         } else {
@@ -129,55 +124,6 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private var pendingExportPassword: String? = null
-
-    // Asks for the lock of every locked notebook that has notes, even when it was already unlocked in this session.
-    // The callback gets the notes without those of notebooks the user did not unlock.
-    private fun unlockNotebooksForExport(notes: List<Note>, callback: (allowedNotes: List<Note>) -> Unit) {
-        ensureBackgroundThread {
-            val usedNotebookIds = notes.map { it.notebookId }.toSet()
-            // A note restored from the recycle bin can sit in a notebook that is still in the bin
-            val lockedNotebooks = (notebooksDB.getNotebooks() + notebooksDB.getDeletedNotebooks())
-                .filter { notebook ->
-                    val notebookId = notebook.id
-                    notebook.isLocked() && notebookId != null && notebookId in usedNotebookIds
-                }
-            runOnUiThread {
-                val deniedNotebookIds = HashSet<Long>()
-                unlockNextNotebookForExport(lockedNotebooks, 0, deniedNotebookIds) {
-                    callback(notes.filterNot { it.notebookId in deniedNotebookIds })
-                }
-            }
-        }
-    }
-
-    private fun unlockNextNotebookForExport(notebooks: List<Notebook>, index: Int, deniedNotebookIds: MutableSet<Long>, onDone: () -> Unit) {
-        if (isDestroyed || isFinishing) {
-            return
-        }
-
-        val notebook = notebooks.getOrNull(index)
-        if (notebook == null) {
-            onDone()
-            return
-        }
-
-        // Only the first answer of a prompt counts
-        var isAnswered = false
-        val next: (Boolean) -> Unit = { isUnlocked ->
-            if (!isAnswered) {
-                isAnswered = true
-                if (!isUnlocked) {
-                    notebook.id?.let { deniedNotebookIds.add(it) }
-                }
-                unlockNextNotebookForExport(notebooks, index + 1, deniedNotebookIds, onDone)
-            }
-        }
-
-        toast(getString(R.string.unlock_notebook_to_export, notebook.title))
-        unlockNotebookIfNeeded(notebook, force = true, onCancel = { next(false) }) {
-            next(true)
-        }
-    }
 
     private fun setupCustomizeColors() {
         // Material You follows the wallpaper only on Android 12+, so only hint at it there
@@ -308,13 +254,13 @@ class SettingsActivity : SimpleActivity() {
     // The percent sign and its place follow the locale
     private fun getFontSizePercentText(fontSizePercentage: Int): String = NumberFormat.getPercentInstance().format(fontSizePercentage / 100.0)
 
-    private fun setupNotebookColumns() {
-        binding.settingsNotebookColumns.text = config.notebookColumns.toString()
-        binding.settingsNotebookColumnsHolder.setOnClickListener {
+    private fun setupNoteColumns() {
+        binding.settingsNoteColumns.text = config.noteColumns.toString()
+        binding.settingsNoteColumnsHolder.setOnClickListener {
             val items = (1..4).map { RadioItem(it, it.toString()) }
-            RadioGroupDialog(this@SettingsActivity, ArrayList(items), config.notebookColumns) {
-                config.notebookColumns = it as Int
-                binding.settingsNotebookColumns.text = config.notebookColumns.toString()
+            RadioGroupDialog(this@SettingsActivity, ArrayList(items), config.noteColumns) {
+                config.noteColumns = it as Int
+                binding.settingsNoteColumns.text = config.noteColumns.toString()
             }
         }
     }
@@ -420,11 +366,9 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
-    // skippedNotes: notes left out because their locked notebook was not unlocked
-    private fun exportNotes(notes: List<Note>, uri: Uri, password: String?, skippedNotes: Int = 0) {
+    private fun exportNotes(notes: List<Note>, uri: Uri, password: String?) {
         if (notes.isEmpty()) {
             toast(com.simplemobiletools.commons.R.string.no_entries_for_exporting)
-            showSkippedNotesToast(skippedNotes)
         } else {
             ensureBackgroundThread {
                 // exportNotes closes the stream and runs the slow PBKDF2 key derivation here, off the main thread
@@ -439,18 +383,11 @@ class SettingsActivity : SimpleActivity() {
                 runOnUiThread {
                     if (result == ExportResult.EXPORT_OK) {
                         toast(com.simplemobiletools.commons.R.string.exporting_successful)
-                        showSkippedNotesToast(skippedNotes)
                     } else {
                         toast(com.simplemobiletools.commons.R.string.exporting_failed)
                     }
                 }
             }
-        }
-    }
-
-    private fun showSkippedNotesToast(skippedNotes: Int) {
-        if (skippedNotes > 0) {
-            toast(resources.getQuantityString(R.plurals.export_skipped_locked_notebook_notes, skippedNotes, skippedNotes), Toast.LENGTH_LONG)
         }
     }
 
@@ -516,14 +453,12 @@ class SettingsActivity : SimpleActivity() {
     private fun parseAndImport(jsonString: String) {
         try {
             var notes: List<Note>
-            var notebooks: List<Notebook> = emptyList()
             var checklistSorting: List<Int?> = emptyList()
             var checklistItemOrder: List<List<Int>?> = emptyList()
             var settings: BackupSettings? = null
             try {
                 val backupData = Json.decodeFromString<BackupData>(jsonString)
                 notes = backupData.notes
-                notebooks = backupData.notebooks
                 checklistSorting = backupData.checklistSorting
                 checklistItemOrder = backupData.checklistItemOrder
                 settings = backupData.settings
@@ -535,7 +470,7 @@ class SettingsActivity : SimpleActivity() {
                 toast(com.simplemobiletools.commons.R.string.no_entries_for_importing)
                 return
             }
-            NotesHelper(this).importNotes(this, notes, notebooks, checklistSorting, checklistItemOrder) { importResult ->
+            NotesHelper(this).importNotes(this, notes, checklistSorting, checklistItemOrder) { importResult ->
                 // Settings change only once the notes made it in
                 if (importResult != NotesHelper.ImportResult.IMPORT_FAIL) {
                     settings?.let { applyImportedSettings(it) }
@@ -572,7 +507,7 @@ class SettingsActivity : SimpleActivity() {
         config.moveDoneChecklistItems = settings.moveDoneChecklistItems
         config.fontSizePercentage = settings.fontSizePercentage
         config.addNewChecklistItemsTop = settings.addNewChecklistItemsTop
-        config.notebookColumns = settings.notebookColumns
+        config.noteColumns = settings.noteColumns
     }
 
     private fun setupEnableAutomaticBackups() {

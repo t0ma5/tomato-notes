@@ -7,8 +7,8 @@ import com.simplemobiletools.commons.extensions.setupDialogStuff
 import com.simplemobiletools.commons.extensions.showKeyboard
 import com.simplemobiletools.commons.extensions.toast
 import tomato.notes.R
-import tomato.notes.databinding.DialogSetNotebookPasswordBinding
-import tomato.notes.databinding.DialogUnlockNotebookPasswordBinding
+import tomato.notes.databinding.DialogSetPasswordBinding
+import tomato.notes.databinding.DialogEnterPasswordBinding
 
 class BackupPasswordDialog(
     activity: Activity,
@@ -18,7 +18,7 @@ class BackupPasswordDialog(
 ) {
     init {
         if (confirm) {
-            val binding = DialogSetNotebookPasswordBinding.inflate(activity.layoutInflater)
+            val binding = DialogSetPasswordBinding.inflate(activity.layoutInflater)
             activity.getAlertDialogBuilder()
                 .setPositiveButton(com.simplemobiletools.commons.R.string.ok, null)
                 .setNegativeButton(com.simplemobiletools.commons.R.string.cancel, null)
@@ -40,7 +40,7 @@ class BackupPasswordDialog(
                     }
                 }
         } else {
-            val binding = DialogUnlockNotebookPasswordBinding.inflate(activity.layoutInflater)
+            val binding = DialogEnterPasswordBinding.inflate(activity.layoutInflater)
             activity.getAlertDialogBuilder()
                 .setPositiveButton(com.simplemobiletools.commons.R.string.ok, null)
                 .setNegativeButton(com.simplemobiletools.commons.R.string.cancel, null)

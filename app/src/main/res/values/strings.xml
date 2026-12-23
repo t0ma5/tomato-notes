@@ -5,7 +5,7 @@
     <string name="about_footer"></string>
     <string name="history">History</string>
     <string name="about_history_text">Fully open source notes app with no ads, tracking or unnecessary permissions. Tons of cool features and customizable colors, encrypted exports and no internet access required, made with privacy and simplicity in mind. Simple-Notes (GPL-3.0) was my favorite FOSS notes app until the project was sold to a shady company named ZipoApps in 2023. I forked it to keep it alive, FOSS and updated.</string>
-    <string name="markdown_preview">Markdown preview</string>
+    <string name="markdown_preview">Markdown view</string>
     <string name="edit_note">Edit</string>
     <string name="make_read_only">Make read-only</string>
     <string name="allow_editing">Allow editing</string>
@@ -25,12 +25,9 @@
     <string name="tags_hint">Comma-separated, e.g. work, ideas</string>
     <string name="no_tags_yet">No tags yet. Add some from a note.</string>
     <string name="filter_by_tag">Filter by tag</string>
-    <string name="notebook_widget">Notebook</string>
-    <string name="notebook_shown_widget">Notebook shown in the widget:</string>
-    <string name="show_notebook_title">Show notebook title</string>
     <string name="widget_config">Simple Notes</string>
     <string name="cannot_share_empty_text">Cannot share empty text</string>
-    <string name="notebook_columns">Notebook columns</string>
+    <string name="note_columns">Note columns</string>
     <string name="simple_note">Simple Note</string>
     <string name="new_note">Add a new note</string>
     <string name="no_title">Please name your note</string>
@@ -41,18 +38,10 @@
     <string name="pick_a_note">Pick a note</string>
     <string name="rename_note">Rename note</string>
     <string name="general_note">General note</string>
-    <string name="notebooks">Notebooks</string>
-    <string name="notebook_actions">Notebook actions</string>
-    <string name="switch_to_notebooks">Switch to notebooks</string>
-    <string name="switch_to_notes">Switch to notes</string>
-    <string name="new_notebook">New notebook</string>
-    <string name="rename_notebook">Rename notebook</string>
-    <string name="pin_notebook">Pin notebook</string>
-    <string name="unpin_notebook">Unpin notebook</string>
     <string name="pin_note">Pin note</string>
     <string name="unpin_note">Unpin note</string>
     <string name="search_notes_hint">Search notes</string>
-    <string name="no_search_results">No matching notes or notebooks</string>
+    <string name="no_search_results">No matching notes</string>
     <string name="recycle_bin">Recycle bin</string>
     <string name="use_recycle_bin">Move deleted notes to the Recycle bin</string>
     <string name="empty_recycle_bin">Empty recycle bin</string>
@@ -63,18 +52,6 @@
     <string name="recycle_bin_empty">Recycle bin is empty</string>
     <string name="recycle_bin_emptied">Recycle bin emptied</string>
     <string name="moved_to_recycle_bin">Moved to Recycle bin</string>
-    <string name="deleted_notebook">Deleted notebook</string>
-    <string name="deleted_note_in_notebook">Note in %s</string>
-    <string name="lock_notebook">Lock notebook</string>
-    <string name="unlock_notebook">Unlock notebook</string>
-    <string name="delete_notebook">Delete notebook</string>
-    <string name="delete_notebook_prompt_message">Are you sure you want to delete notebook "%s"?</string>
-    <string name="no_other_notebooks">Create another notebook first</string>
-    <string name="notebook_password_only">Notebooks can be locked only with a password.</string>
-    <plurals name="notebook_note_count">
-        <item quantity="one">%d note</item>
-        <item quantity="other">%d notes</item>
-    </plurals>
     <string name="password">Password</string>
     <string name="confirm_password">Confirm password</string>
     <string name="empty_password">Password cannot be empty</string>
@@ -135,9 +112,6 @@
     <string name="move_to_note">Move to note</string>
     <string name="select_target_note">Select target note</string>
     <string name="only_checklist_notes">Only checklist notes can receive moved items</string>
-    <string name="select_target_notebook">Select target notebook</string>
-    <string name="move_entire_note">Move entire note to another notebook</string>
-    <string name="note_moved_successfully">Note moved successfully</string>
     <string name="items_moved_successfully">Items moved successfully</string>
 
     <!-- Checklists -->
@@ -168,9 +142,7 @@
     <string name="faq_1_text">In case you have only 1 active widget, you can either recreate it, or use the button in the app settings for customizing it. If you have multiple active widgets, the button in the app settings will not be available. As the app supports color customization per-widget, you will have to recreate the widget that you want to customize.</string>
 
     <!-- Widgets -->
-    <string name="widget_locked_note">Locked note</string>
     <string name="widget_note_unavailable">This note was deleted or moved to the Recycle bin.</string>
-    <string name="widget_notebook_unavailable">This notebook was deleted or moved to the Recycle bin.</string>
     <!--
         Haven't found some strings? There's more at
         https://github.com/SimpleMobileTools/Simple-Commons/tree/master/commons/src/main/res

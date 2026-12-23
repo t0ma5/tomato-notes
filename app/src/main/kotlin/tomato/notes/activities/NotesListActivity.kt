@@ -21,7 +21,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.search.SearchView
 import com.simplemobiletools.commons.dialogs.RadioGroupDialog
-import com.simplemobiletools.commons.extensions.beGone
 import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.extensions.deleteFile
 import com.simplemobiletools.commons.extensions.getColoredDrawableWithColor
@@ -48,16 +47,10 @@ import tomato.notes.dialogs.performNoteSecurityCheck
 import tomato.notes.extensions.config
 import tomato.notes.extensions.getMutedTextColor
 import tomato.notes.extensions.notesDB
-import tomato.notes.extensions.notebooksDB
-import tomato.notes.extensions.unlockNotebookIfNeeded
-import tomato.notes.helpers.NOTEBOOK_ID
 import tomato.notes.helpers.NoteSearchHelper
 import tomato.notes.helpers.NoteSearchResult
 import tomato.notes.helpers.NoteSearchRunner
-import tomato.notes.helpers.NotebookUnlockSession
 import tomato.notes.helpers.NotesHelper
-import tomato.notes.helpers.NotebooksHelper
-import tomato.notes.helpers.OPEN_NEW_NOTE_DIALOG
 import tomato.notes.helpers.OPEN_NOTE_ID
 import tomato.notes.helpers.RecycleBinHelper
 import tomato.notes.helpers.SEARCH_DEBOUNCE_MS
@@ -66,25 +59,16 @@ import tomato.notes.helpers.buildNotePreviews
 import tomato.notes.helpers.showUndoSnackbar
 import tomato.notes.models.Note
 import tomato.notes.models.NoteType
-import tomato.notes.models.Notebook
 
 class NotesListActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityNotesListBinding::inflate)
     private var adapter: NotesListAdapter? = null
     private var searchAdapter: SearchResultsAdapter? = null
     private var itemTouchHelper: ItemTouchHelper? = null
-    private var filterNotebookId = 0L
-    private var pendingNewNotePrompt = false
-    private var notebooksById = emptyMap<Long, Notebook>()
 
-    // Every note of the current scope (one notebook or all), pinned first; the grid shows those passing the filter chip
+    // Every note, pinned first; the grid shows those passing the filter chip
     private var allNotes = emptyList<Note>()
     private var hasLoadedNotes = false
-
-    // Notebook passed in NOTEBOOK_ID, its notes are listed only once its lock was passed
-    private var filterNotebook: Notebook? = null
-    private var isFilterNotebookUnlocked = false
-    private var isUnlockPromptShowing = false
 
     // Preview lines by note id, built together with allNotes off the main thread
     private var notePreviews = emptyMap<Long, List<String>>()
@@ -96,7 +80,6 @@ class NotesListActivity : SimpleActivity() {
     private var isSettingSearchText = false
 
     private var useSharedAxisMotion = false
-    private var skipCloseMotion = false
 
     // Enabled only while the search is open, so otherwise back (and its predictive animation) leaves the screen
     private val searchBackCallback = object : OnBackPressedCallback(false) {
@@ -115,22 +98,11 @@ class NotesListActivity : SimpleActivity() {
         applyBottomInsetsAsPadding(binding.searchResultsList)
         applyBottomInsetsAsMargin(binding.newNoteFab)
         onBackPressedDispatcher.addCallback(this, searchBackCallback)
-        applyIntent(intent)
 
         binding.notesListToolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.search -> {
                     openSearch()
-                    true
-                }
-                R.id.switch_to_notebooks -> {
-                    if (filterNotebookId > 0L) {
-                        config.showNotebooks = false
-                        startActivityWithSharedAxis(Intent(this, NotesListActivity::class.java))
-                        finishWithoutCloseMotion()
-                    } else {
-                        switchToNotebooks()
-                    }
                     true
                 }
                 R.id.filter_by_tag -> {
@@ -153,11 +125,9 @@ class NotesListActivity : SimpleActivity() {
             }
         }
 
-        binding.notesList.layoutManager = GridLayoutManager(this, config.notebookColumns)
+        binding.notesList.layoutManager = GridLayoutManager(this, config.noteColumns)
         adapter = NotesListAdapter(
             mutableListOf(),
-            emptyMap(),
-            showNotebookName = true,
             itemClick = { openNote(it) },
             itemsReordered = { persistNoteOrder(it) },
             pinToggle = { togglePinned(it) },
@@ -183,40 +153,12 @@ class NotesListActivity : SimpleActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        applyIntent(intent)
-        // onResume follows and reloads the list once the notebook's lock (if any) was passed
-    }
-
     override fun onResume() {
         super.onResume()
-        setupPrimaryToolbar(
-            binding.notesListToolbar,
-            if (filterNotebookId > 0L) NavigationIcon.Arrow else NavigationIcon.None
-        )
-        binding.notesListToolbar.menu.findItem(R.id.switch_to_notebooks)?.apply {
-            if (filterNotebookId > 0L) {
-                setIcon(R.drawable.ic_notes_vector)
-                title = getString(R.string.switch_to_notes)
-            } else {
-                setIcon(R.drawable.ic_notebooks_vector)
-                title = getString(R.string.switch_to_notebooks)
-            }
-        }
-        (binding.notesList.layoutManager as? GridLayoutManager)?.spanCount = config.notebookColumns
-        ensureFilterNotebookUnlocked {
-            val shouldPrompt = pendingNewNotePrompt
-            pendingNewNotePrompt = false
-            refreshNotes {
-                if (shouldPrompt) {
-                    promptNewNote()
-                }
-            }
-            // a notebook may have been locked again while the app was away, so its notes leave the results
-            refreshSearchResults()
-        }
+        setupPrimaryToolbar(binding.notesListToolbar, NavigationIcon.None)
+        (binding.notesList.layoutManager as? GridLayoutManager)?.spanCount = config.noteColumns
+        refreshNotes()
+        refreshSearchResults()
         RecycleBinHelper(this).emptyOldItems()
         updateTextColors(binding.notesListCoordinator)
         updateSearchColors()
@@ -231,15 +173,9 @@ class NotesListActivity : SimpleActivity() {
 
     override fun finish() {
         super.finish()
-        if (useSharedAxisMotion && !skipCloseMotion) {
+        if (useSharedAxisMotion) {
             overrideSharedAxisCloseMotion()
         }
-    }
-
-    // Replaces this screen with another one, which slides in like a forward step
-    private fun finishWithoutCloseMotion() {
-        skipCloseMotion = true
-        finish()
     }
 
     private fun persistNoteOrder(notes: List<Note>) {
@@ -256,133 +192,30 @@ class NotesListActivity : SimpleActivity() {
         }
     }
 
-    private fun applyIntent(intent: Intent) {
-        // the notebook widget may send 0 (or a negative id) when its notebook is gone, list all notes then
-        val newNotebookId = intent.getLongExtra(NOTEBOOK_ID, 0L).coerceAtLeast(0L)
-        if (newNotebookId != filterNotebookId) {
-            filterNotebookId = newNotebookId
-            filterNotebook = null
-            isFilterNotebookUnlocked = false
-            clearShownNotes()
-            closeSearch()
-        }
-        pendingNewNotePrompt = intent.getBooleanExtra(OPEN_NEW_NOTE_DIALOG, false)
-        intent.removeExtra(OPEN_NEW_NOTE_DIALOG)
-    }
-
-    // Lists a locked notebook only after its lock was passed. An unlock earlier in this session (from the
-    // notebooks screen) counts; once the app went to the background it is asked again. Cancel closes the screen.
-    private fun ensureFilterNotebookUnlocked(onUnlocked: () -> Unit) {
-        val notebookId = filterNotebookId
-        if (notebookId <= 0L) {
-            setSecureContent(false)
-            onUnlocked()
-            return
-        }
-
-        NotebooksHelper(this).getNotebookWithId(notebookId) { notebook ->
-            if (isFinishing || isDestroyed || notebookId != filterNotebookId) {
-                return@getNotebookWithId
-            }
-
-            if (notebook == null) {
-                // deleted notebook, fall back to all notes
-                filterNotebookId = 0L
-                filterNotebook = null
-                isFilterNotebookUnlocked = false
-                setSecureContent(false)
-                onUnlocked()
-                return@getNotebookWithId
-            }
-
-            filterNotebook = notebook
-            setSecureContent(notebook.isLocked())
-            if (NotebookUnlockSession.canShow(notebook)) {
-                isFilterNotebookUnlocked = true
-                onUnlocked()
-                return@getNotebookWithId
-            }
-
-            isFilterNotebookUnlocked = false
-            clearShownNotes()
-            closeSearch()
-
-            if (!isUnlockPromptShowing) {
-                isUnlockPromptShowing = true
-                unlockNotebookIfNeeded(notebook, onCancel = {
-                    isUnlockPromptShowing = false
-                    finish()
-                }) {
-                    isUnlockPromptShowing = false
-                    isFilterNotebookUnlocked = true
-                    onUnlocked()
-                }
-            }
-        }
-    }
-
-    private fun canShowFilteredContent() = filterNotebookId <= 0L || isFilterNotebookUnlocked
-
-    private fun switchToNotebooks() {
-        hideKeyboard()
-        config.showNotebooks = true
-        startActivityWithSharedAxis(Intent(this, NotebooksActivity::class.java))
-        finishWithoutCloseMotion()
-    }
-
-    private fun refreshNotes(onDone: (() -> Unit)? = null) {
-        if (!canShowFilteredContent()) {
-            return
-        }
-
+    private fun refreshNotes() {
         val generation = ++refreshGeneration
-        val notebookId = filterNotebookId
         ensureBackgroundThread {
-            val notebooks = notebooksDB.getNotebooks().associateBy { it.id ?: 0L }
-            val notes = if (notebookId > 0L) {
-                notesDB.getNotesInNotebook(notebookId)
-            } else {
-                notesDB.getNotes()
-            }
-            // The previews read linked files and parse checklists, so they are built here, not while binding.
-            // Notes of a notebook that is still locked get none; the list is reloaded after an unlock.
-            val previews = buildNotePreviews(this, notes.filter { NotebookUnlockSession.canShow(notebooks[it.notebookId]) })
+            val notes = notesDB.getNotes()
+            // The previews read linked files and parse checklists, so they are built here, not while binding
+            val previews = buildNotePreviews(this, notes)
             runOnUiThread {
-                // a newer refresh (or another notebook) replaces this one; the fields are only set here, on the UI thread
-                val isStale = generation != refreshGeneration || notebookId != filterNotebookId
-                if (isStale || !canShowFilteredContent()) {
-                    if (isStale && canShowFilteredContent()) {
-                        onDone?.invoke()
-                    }
+                // a newer refresh replaces this one; the fields are only set here, on the UI thread
+                if (generation != refreshGeneration) {
                     return@runOnUiThread
                 }
-                notebooksById = notebooks
                 notePreviews = previews
-                updateTitle()
                 // pinned notes first, each group keeps its own order (the sort is stable)
                 allNotes = notes.sortedByDescending { it.isPinned() }
                 hasLoadedNotes = true
                 showNotes()
-                onDone?.invoke()
             }
         }
-    }
-
-    // Empties the grid while a locked notebook waits for its lock, without showing the empty state
-    private fun clearShownNotes() {
-        refreshGeneration++
-        allNotes = emptyList()
-        notePreviews = emptyMap()
-        hasLoadedNotes = false
-        adapter?.updateItems(emptyList(), emptyMap(), showNotebook = filterNotebookId == 0L)
-        binding.notesFilterScroll.beGone()
-        binding.notesEmptyHolder.beGone()
     }
 
     private fun showNotes() {
         val chipFilter = activeFilter()
         binding.notesFilterScroll.beVisibleIf(allNotes.size >= 2)
-        adapter?.updateItems(allNotes.filter { it.matchesFilter(chipFilter) }, notebooksById, showNotebook = filterNotebookId == 0L, newPreviews = notePreviews)
+        adapter?.updateItems(allNotes.filter { it.matchesFilter(chipFilter) }, newPreviews = notePreviews)
         updateEmptyState()
     }
 
@@ -451,7 +284,7 @@ class NotesListActivity : SimpleActivity() {
     private fun updateEmptyState() {
         // counted from the notes, as the adapter takes a new list over only after its background diff
         val chipFilter = activeFilter()
-        val isEmpty = hasLoadedNotes && canShowFilteredContent() && allNotes.none { it.matchesFilter(chipFilter) }
+        val isEmpty = hasLoadedNotes && allNotes.none { it.matchesFilter(chipFilter) }
         binding.notesEmptyHolder.beVisibleIf(isEmpty)
         if (!isEmpty) {
             return
@@ -460,13 +293,7 @@ class NotesListActivity : SimpleActivity() {
         val isFiltered = allNotes.isNotEmpty() && activeFilter() != NoteFilter.ALL
         val iconId = if (isFiltered) com.simplemobiletools.commons.R.drawable.ic_filter_vector else R.drawable.ic_notes_vector
         binding.notesEmptyIcon.setImageDrawable(resources.getColoredDrawableWithColor(iconId, getMutedTextColor()))
-        binding.notesEmptyText.setText(
-            when {
-                isFiltered -> R.string.list_no_matching_notes
-                filterNotebookId > 0L -> R.string.list_empty_notebook
-                else -> R.string.list_empty_notes
-            }
-        )
+        binding.notesEmptyText.setText(if (isFiltered) R.string.list_no_matching_notes else R.string.list_empty_notes)
         binding.notesEmptyText.setTextColor(getProperTextColor())
         binding.notesEmptyAction.setText(if (isFiltered) R.string.list_clear_filter else R.string.list_new_note)
         binding.notesEmptyAction.applyEmptyStateButtonColors()
@@ -483,37 +310,33 @@ class NotesListActivity : SimpleActivity() {
         }
     }
 
-    // Swipe left and the TalkBack Delete action. The same checks as deleting from the note screen: the notebook's
-    // lock, then the note's own lock. With the Recycle bin on, a plain note goes at once and a snackbar offers Undo;
+    // Swipe left and the TalkBack Delete action. Like deleting from the note screen, a locked note asks
+    // for its lock. With the Recycle bin on, a plain note goes at once and a snackbar offers Undo;
     // a permanent delete, or a file-linked note, asks first. A swiped card comes back whenever a prompt shows,
     // so cancelling leaves it in place.
     private fun requestDeleteNote(note: Note, swipedPosition: Int?) {
-        val notebook = notebooksById[note.notebookId]
-        val needsNotebookUnlock = notebook?.isLocked() == true && !NotebookUnlockSession.isUnlocked(notebook.id)
         val deletesAtOnce = config.useRecycleBin && note.path.isEmpty()
         if (swipedPosition != null) {
-            if (deletesAtOnce && !needsNotebookUnlock && !note.isLocked()) {
+            if (deletesAtOnce && !note.isLocked()) {
                 adapter?.removeNoteAt(swipedPosition)
             } else {
                 adapter?.notifyItemChanged(swipedPosition)
             }
         }
 
-        unlockNotebookIfNeeded(notebook) {
-            unlockNoteIfNeeded(note) {
-                if (deletesAtOnce) {
-                    doDeleteNote(note, deleteFile = false)
-                } else {
-                    DeleteNoteDialog(this, note) { deleteFile ->
-                        if (deleteFile) {
-                            handleSAFDialog(note.path) { success ->
-                                if (success) {
-                                    doDeleteNote(note, deleteFile = true)
-                                }
+        unlockNoteIfNeeded(note) {
+            if (deletesAtOnce) {
+                doDeleteNote(note, deleteFile = false)
+            } else {
+                DeleteNoteDialog(this, note) { deleteFile ->
+                    if (deleteFile) {
+                        handleSAFDialog(note.path) { success ->
+                            if (success) {
+                                doDeleteNote(note, deleteFile = true)
                             }
-                        } else {
-                            doDeleteNote(note, deleteFile = false)
                         }
+                    } else {
+                        doDeleteNote(note, deleteFile = false)
                     }
                 }
             }
@@ -556,7 +379,7 @@ class NotesListActivity : SimpleActivity() {
         }
     }
 
-    // Only clears the note's deleted mark, so its notebook, order, pin and lock stay as they were
+    // Only clears the note's deleted mark, so its order, pin and lock stay as they were
     private fun undoDeleteNote(note: Note) {
         RecycleBinHelper(this).restoreNote(note) {
             if (!isFinishing && !isDestroyed) {
@@ -565,60 +388,10 @@ class NotesListActivity : SimpleActivity() {
         }
     }
 
-    private fun updateTitle() {
-        val notebookTitle = notebooksById[filterNotebookId]?.title
-        binding.notesListToolbar.title = if (filterNotebookId > 0L) {
-            notebookTitle ?: getString(R.string.notebooks)
-        } else {
-            getString(R.string.app_launcher_name)
-        }
-
-        binding.notesListSearchView.setHint(
-            if (filterNotebookId > 0L && notebookTitle != null) {
-                getString(R.string.search_in_notebook, notebookTitle)
-            } else {
-                getString(R.string.search_notes_hint)
-            }
-        )
-    }
-
     private fun promptNewNote() {
-        val forcedNotebookId = filterNotebookId
-        if (forcedNotebookId > 0L) {
-            val notebook = notebooksById[forcedNotebookId]
-            unlockNotebookIfNeeded(notebook) {
-                showNewNoteDialog(forcedNotebookId)
-            }
-            return
-        }
-
-        NotesHelper(this).ensureAtLeastOneNotebook { notebookId ->
-            NotebooksHelper(this).getNotebooks { notebooks ->
-                when {
-                    notebooks.size <= 1 -> showNewNoteDialog(notebooks.firstOrNull()?.id ?: notebookId)
-                    else -> {
-                        val items = ArrayList<RadioItem>()
-                        notebooks.forEachIndexed { index, notebook ->
-                            items.add(RadioItem(index, notebook.title))
-                        }
-                        RadioGroupDialog(this, items, -1, R.string.select_target_notebook) {
-                            val notebook = notebooks[it as Int]
-                            unlockNotebookIfNeeded(notebook) {
-                                showNewNoteDialog(notebook.id!!)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun showNewNoteDialog(notebookId: Long) {
-        config.currentNotebookId = notebookId
         NewNoteDialog(
             activity = this,
             setChecklistAsDefault = false,
-            notebookId = notebookId,
             callback = { note ->
                 NotesHelper(this).insertOrUpdateNote(note) { newId ->
                     note.id = newId
@@ -629,41 +402,14 @@ class NotesListActivity : SimpleActivity() {
     }
 
     private fun openNote(note: Note) {
-        val notebook = notebooksById[note.notebookId]
-        unlockNotebookIfNeeded(notebook) {
-            openNoteUnlocked(note)
-        }
-    }
-
-    private fun openNoteUnlocked(note: Note) {
-        config.currentNotebookId = note.notebookId
         config.currentNoteId = note.id ?: 0L
         Intent(this, MainActivity::class.java).apply {
-            putExtra(NOTEBOOK_ID, note.notebookId)
             putExtra(OPEN_NOTE_ID, note.id)
             startActivityWithSharedAxis(this)
         }
     }
 
-    private fun openNotebook(notebook: Notebook) {
-        unlockNotebookIfNeeded(notebook) {
-            openNotebookUnlocked(notebook)
-        }
-    }
-
-    private fun openNotebookUnlocked(notebook: Notebook) {
-        config.currentNotebookId = notebook.id ?: 0L
-        Intent(this, NotesListActivity::class.java).apply {
-            putExtra(NOTEBOOK_ID, config.currentNotebookId)
-            startActivityWithSharedAxis(this)
-        }
-    }
-
     private fun filterByTag() {
-        if (!canShowFilteredContent()) {
-            return
-        }
-
         ensureBackgroundThread {
             val tags = NoteSearchHelper(this).allTags()
             runOnUiThread {
@@ -708,9 +454,7 @@ class NotesListActivity : SimpleActivity() {
 
     // The SearchView shows the keyboard itself once it is open
     private fun openSearch() {
-        if (canShowFilteredContent()) {
-            binding.notesListSearchView.show()
-        }
+        binding.notesListSearchView.show()
     }
 
     private fun closeSearch() {
@@ -753,40 +497,29 @@ class NotesListActivity : SimpleActivity() {
     }
 
     private fun showTagResults(tag: String) {
-        if (!canShowFilteredContent()) {
-            return
-        }
-
         searchTag = tag
         setSearchText(tag)
         binding.notesListSearchView.show()
         loadTagResults(tag)
     }
 
-    // Inside a notebook only its notes are loaded and searched
     private fun loadTagResults(tag: String) {
         val chipFilter = activeFilter()
-        val notebookId = filterNotebookId
-        searchRunner.submit(0L, { NoteSearchHelper(this).notesWithTag(tag, notebookId).filterForChip(chipFilter) }) { results ->
-            if (canShowFilteredContent()) {
-                searchAdapter?.updateItems(results)
-            }
+        searchRunner.submit(0L, { NoteSearchHelper(this).notesWithTag(tag).filterForChip(chipFilter) }) { results ->
+            searchAdapter?.updateItems(results)
         }
     }
 
     private fun performSearch(query: String, delayMs: Long = 0L) {
-        if (query.isBlank() || !canShowFilteredContent()) {
+        if (query.isBlank()) {
             searchRunner.cancel()
             searchAdapter?.updateItems(emptyList())
             return
         }
 
         val chipFilter = activeFilter()
-        val notebookId = filterNotebookId
-        searchRunner.submit(delayMs, { isStale -> NoteSearchHelper(this).search(query, notebookId, isStale).filterForChip(chipFilter) }) { results ->
-            if (canShowFilteredContent()) {
-                searchAdapter?.updateItems(results)
-            }
+        searchRunner.submit(delayMs, { isStale -> NoteSearchHelper(this).search(query, isStale).filterForChip(chipFilter) }) { results ->
+            searchAdapter?.updateItems(results)
         }
     }
 
@@ -803,23 +536,18 @@ class NotesListActivity : SimpleActivity() {
         }
     }
 
-    // A selected filter chip narrows the search too; notebook matches are left out then, as they are no notes
+    // A selected filter chip narrows the search too
     private fun List<NoteSearchResult>.filterForChip(chipFilter: NoteFilter): List<NoteSearchResult> {
         if (chipFilter == NoteFilter.ALL) {
             return this
         }
-        return filter { result -> result.note?.matchesFilter(chipFilter) == true }
+        return filter { result -> result.note.matchesFilter(chipFilter) }
     }
 
     // The search stays open behind the opened item, so back returns to the same results
     private fun openSearchResult(result: NoteSearchResult) {
         hideKeyboard()
-        if (result.notebook != null) {
-            openNotebook(result.notebook)
-            return
-        }
-        val note = result.note ?: return
-        openNote(note)
+        openNote(result.note)
     }
 
     // Long-press drags a card to reorder it; a swipe right pins or unpins it, a swipe left deletes it.
@@ -944,7 +672,7 @@ class NotesListActivity : SimpleActivity() {
     }
 }
 
-// Material shared axis X motion between the notebooks, notes list and note editor screens. Before API 34 the
+// Material shared axis X motion between the notes list and note editor screens. Before API 34 the
 // caller sets it per call; from API 34 the opened screen sets it once with overrideActivityTransition, which
 // also drives the predictive back animation. It is skipped while the system animations are turned off.
 private const val SHARED_AXIS_MOTION = "shared_axis_motion"

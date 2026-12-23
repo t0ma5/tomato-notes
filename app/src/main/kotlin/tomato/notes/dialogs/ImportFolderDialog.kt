@@ -7,7 +7,6 @@ import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import tomato.notes.R
 import tomato.notes.activities.SimpleActivity
 import tomato.notes.databinding.DialogImportFolderBinding
-import tomato.notes.extensions.config
 import tomato.notes.extensions.notesDB
 import tomato.notes.extensions.parseChecklistItems
 import tomato.notes.helpers.NotesHelper
@@ -61,7 +60,7 @@ class ImportFolderDialog(val activity: SimpleActivity, val path: String, val cal
                 file.isDirectory -> false
                 filename.isMediaFile() -> false
                 file.length() > MAX_NOTE_FILE_BYTES -> false
-                activity.notesDB.getNoteIdWithTitleInNotebook(filename, activity.config.currentNotebookId) != null -> false
+                activity.notesDB.getNoteIdWithTitle(filename) != null -> false
                 else -> true
             }
         }?.forEach {
@@ -96,7 +95,6 @@ class ImportFolderDialog(val activity: SimpleActivity, val path: String, val cal
     private fun saveNote(title: String, value: String, type: NoteType, path: String) {
         val note = Note(
             id = null,
-            notebookId = activity.config.currentNotebookId,
             title = title,
             value = value,
             type = type,

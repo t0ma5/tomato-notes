@@ -5,8 +5,6 @@ import org.joda.time.DateTime
 
 const val NOTE_ID = "note_id"
 const val OPEN_NOTE_ID = "open_note_id"
-const val NOTEBOOK_ID = "notebook_id"
-const val OPEN_NEW_NOTE_DIALOG = "open_new_note_dialog"
 // 0.7: done items are still read and un-ticked, so they need normal text contrast (5.25:1 on white, 8.74:1 on #121212)
 const val DONE_CHECKLIST_ITEM_ALPHA = 0.7f
 const val CUSTOMIZED_WIDGET_ID = "customized_widget_id"
@@ -25,14 +23,12 @@ val DEFAULT_WIDGET_TEXT_COLOR = Color.WHITE
 
 // shared preferences
 const val CURRENT_NOTE_ID = "current_note_id"
-const val CURRENT_NOTEBOOK_ID = "current_notebook_id"
 const val AUTOSAVE_NOTES = "autosave_notes"
 const val DISPLAY_SUCCESS = "display_success"
 const val CLICKABLE_LINKS = "clickable_links"
 const val WIDGET_NOTE_ID = "widget_note_id"
 const val MONOSPACED_FONT = "monospaced_font"
 const val SHOW_KEYBOARD = "show_keyboard"
-const val SHOW_NOTEBOOKS = "show_notebooks"
 const val SHOW_NOTE_PICKER = "show_note_picker"
 const val SHOW_WORD_COUNT = "show_word_count"
 const val GRAVITY = "gravity"
@@ -47,7 +43,7 @@ const val SORT_BY_DONE = 8
 const val FONT_SIZE_PERCENTAGE = "font_size_percentage"
 const val EXPORT_MIME_TYPE = "text/plain"
 const val ADD_NEW_CHECKLIST_ITEMS_TOP = "add_new_checklist_items_top"
-const val NOTEBOOK_COLUMNS = "notebook_columns"
+const val NOTE_COLUMNS = "note_columns"
 const val USE_RECYCLE_BIN = "use_recycle_bin"
 const val CHECKLIST_SORTING_PREFIX = "checklist_sorting_"
 const val CHECKED_ITEMS_COLLAPSED_PREFIX = "checked_items_collapsed_"

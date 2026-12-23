@@ -17,12 +17,9 @@ import com.simplemobiletools.commons.extensions.getProperPrimaryColor
 import com.simplemobiletools.commons.extensions.getProperTextColor
 import tomato.notes.databinding.ItemNoteCardBinding
 import tomato.notes.extensions.applyNoteCardBackground
-import tomato.notes.extensions.getMutedTextColor
-import tomato.notes.helpers.NotebookUnlockSession
 import tomato.notes.R
 import tomato.notes.models.Note
 import tomato.notes.models.NoteType
-import tomato.notes.models.Notebook
 import java.util.Collections
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -33,8 +30,6 @@ internal val listDiffExecutor = ThreadPoolExecutor(0, 1, 30L, TimeUnit.SECONDS, 
 
 class NotesListAdapter(
     private var notes: MutableList<Note>,
-    private var notebooksById: Map<Long, Notebook>,
-    private var showNotebookName: Boolean,
     private val itemClick: (Note) -> Unit,
     private val itemsReordered: (List<Note>) -> Unit,
     private val pinToggle: ((Note) -> Unit)? = null,
@@ -68,7 +63,6 @@ class NotesListAdapter(
         val context = holder.itemView.context
         val primary = context.getProperPrimaryColor()
         val text = context.getProperTextColor()
-        val muted = context.getMutedTextColor()
         holder.binding.apply {
             noteCardBody.applyNoteCardBackground()
             noteCardTitle.text = note.title
@@ -85,9 +79,7 @@ class NotesListAdapter(
                     noteCardTitle.layoutParams = params
                 }
             }
-            // A locked notebook hides previews until it is unlocked in this session
-            val hidePreview = note.isLocked() || !NotebookUnlockSession.canShow(notebooksById[note.notebookId])
-            val previewLines = if (hidePreview) emptyList() else previews[note.id].orEmpty()
+            val previewLines = if (note.isLocked()) emptyList() else previews[note.id].orEmpty()
             val previewViews = listOf(noteCardPreview1, noteCardPreview2, noteCardPreview3, noteCardPreview4)
             noteCardPreviewHolder.beGoneIf(previewLines.isEmpty())
             previewViews.forEachIndexed { index, view ->
@@ -101,11 +93,7 @@ class NotesListAdapter(
                     context.resources.getColoredDrawableWithColor(com.simplemobiletools.commons.R.drawable.ic_lock_vector, primary)
                 )
             }
-            val notebookTitle = notebooksById[note.notebookId]?.title.orEmpty()
-            noteCardNotebook.text = notebookTitle
-            noteCardNotebook.setTextColor(muted)
-            noteCardNotebook.beVisibleIf(showNotebookName && notebookTitle.isNotEmpty())
-            // TalkBack reads the card as one item: title, type (unless a text note), notebook, pinned, locked
+            // TalkBack reads the card as one item: title, type (unless a text note), pinned, locked
             root.contentDescription = listOfNotNull(
                 note.title.ifBlank { context.getString(R.string.a11y_untitled_note) },
                 when (note.type) {
@@ -113,7 +101,6 @@ class NotesListAdapter(
                     NoteType.TYPE_COUNTER -> context.getString(R.string.counter)
                     else -> null
                 },
-                notebookTitle.takeIf { showNotebookName && it.isNotEmpty() },
                 context.getString(R.string.a11y_pinned).takeIf { note.isPinned() },
                 context.getString(R.string.a11y_note_locked).takeIf { note.isLocked() }
             ).joinToString(", ")
@@ -186,22 +173,18 @@ class NotesListAdapter(
 
     // DiffUtil so added, removed and moved cards animate instead of the whole grid redrawing. The diff is calculated
     // on a background thread and compares ids and card hashes, never the note bodies. Emptying or first filling
-    // the grid needs no diff and happens at once, so a notebook that got locked again is cleared right away.
+    // the grid needs no diff and happens at once.
     fun updateItems(
         newNotes: List<Note>,
-        newNotebooks: Map<Long, Notebook>,
-        showNotebook: Boolean,
         newPreviews: Map<Long, List<String>> = emptyMap()
     ) {
         val generation = ++updateGeneration
         val newList = newNotes.toMutableList()
         val newHashes = HashMap<Long?, Int>(newList.size)
-        newList.forEach { newHashes[it.id] = cardHash(it, newNotebooks, showNotebook, newPreviews) }
+        newList.forEach { newHashes[it.id] = cardHash(it, newPreviews) }
 
         val applyNewList = {
             notes = newList
-            notebooksById = newNotebooks
-            showNotebookName = showNotebook
             previews = newPreviews
             cardHashes = newHashes
             listVersion++
@@ -250,17 +233,12 @@ class NotesListAdapter(
     }
 
     // Everything a card shows. The body is covered by its preview lines, so two versions of a long note compare fast.
-    private fun cardHash(note: Note, notebooks: Map<Long, Notebook>, showNotebook: Boolean, notePreviews: Map<Long, List<String>>): Int {
-        val notebook = notebooks[note.notebookId]
+    private fun cardHash(note: Note, notePreviews: Map<Long, List<String>>): Int {
         var hash = note.title.hashCode()
         hash = 31 * hash + note.type.hashCode()
         hash = 31 * hash + note.pinned
         hash = 31 * hash + note.protectionType
-        hash = 31 * hash + note.notebookId.hashCode()
         hash = 31 * hash + notePreviews[note.id].hashCode()
-        hash = 31 * hash + notebook?.title.hashCode()
-        hash = 31 * hash + showNotebook.hashCode()
-        hash = 31 * hash + NotebookUnlockSession.canShow(notebook).hashCode()
         return hash
     }
 

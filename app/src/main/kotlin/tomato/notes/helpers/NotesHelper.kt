@@ -10,15 +10,12 @@ import com.simplemobiletools.commons.activities.BaseSimpleActivity
 import com.simplemobiletools.commons.helpers.ExportResult
 import com.simplemobiletools.commons.helpers.PROTECTION_NONE
 import com.simplemobiletools.commons.helpers.ensureBackgroundThread
-import tomato.notes.R
 import tomato.notes.databases.NotesDatabase
 import tomato.notes.extensions.config
 import tomato.notes.extensions.notesDB
-import tomato.notes.extensions.notebooksDB
 import tomato.notes.interfaces.NotesDao
 import tomato.notes.models.ChecklistItem
 import tomato.notes.models.Note
-import tomato.notes.models.Notebook
 import tomato.notes.models.NoteType
 import tomato.notes.models.BackupData
 import tomato.notes.models.BackupSettings
@@ -42,40 +39,6 @@ class NotesHelper(val context: Context) {
 
     // Blocking variant for background threads
     fun getNotesSync(): List<Note> = context.notesDB.getNotes()
-
-    fun getNotesInNotebook(notebookId: Long, callback: (notes: List<Note>) -> Unit) {
-        ensureBackgroundThread {
-            val notes = context.notesDB.getNotesInNotebook(notebookId)
-            Handler(Looper.getMainLooper()).post {
-                callback(notes)
-            }
-        }
-    }
-
-    // No-ops: the empty "General note" could be a note the user made, so it is never deleted automatically.
-    // First install no longer creates a placeholder note.
-    @Deprecated("Placeholder notes are no longer deleted automatically")
-    fun cleanupPlaceholderNotes() {}
-
-    @Deprecated("Placeholder notes are no longer deleted automatically")
-    fun cleanupPlaceholderNotesSync() {}
-
-    fun ensureAtLeastOneNotebook(callback: (notebookId: Long) -> Unit) {
-        ensureBackgroundThread {
-            val existing = context.notebooksDB.getNotebooks()
-            val notebookId = if (existing.isNotEmpty()) {
-                existing.first().id!!
-            } else {
-                val title = context.resources.getString(R.string.app_launcher_name)
-                context.notebooksDB.insertOrUpdate(
-                    Notebook(id = null, title = title, protectionType = PROTECTION_NONE, protectionHash = "")
-                )
-            }
-            Handler(Looper.getMainLooper()).post {
-                callback(notebookId)
-            }
-        }
-    }
 
     fun getNoteWithId(id: Long, callback: (note: Note?) -> Unit) {
         ensureBackgroundThread {
@@ -131,7 +94,6 @@ class NotesHelper(val context: Context) {
     fun importNotes(
         activity: BaseSimpleActivity,
         notes: List<Note>,
-        notebooks: List<Notebook> = emptyList(),
         checklistSorting: List<Int?> = emptyList(),
         checklistItemOrder: List<List<Int>?> = emptyList(),
         callback: (ImportResult) -> Unit
@@ -139,9 +101,9 @@ class NotesHelper(val context: Context) {
         ensureBackgroundThread {
             val result = try {
                 val sortingsToSave = mutableListOf<Pair<Long, Int>>()
-                // All or nothing: a failure halfway rolls back every notebook and note written so far
+                // All or nothing: a failure halfway rolls back every note written so far
                 val counts = NotesDatabase.getInstance(activity).runInTransaction(Callable {
-                    importNotesSync(activity, notes, notebooks, checklistSorting, checklistItemOrder, sortingsToSave)
+                    importNotesSync(activity, notes, checklistSorting, checklistItemOrder, sortingsToSave)
                 })
                 // Preferences are not part of the transaction, so write them only after it committed
                 sortingsToSave.forEach { (noteId, sorting) ->
@@ -166,32 +128,10 @@ class NotesHelper(val context: Context) {
     private fun importNotesSync(
         activity: BaseSimpleActivity,
         notes: List<Note>,
-        notebooks: List<Notebook>,
         checklistSorting: List<Int?>,
         checklistItemOrder: List<List<Int>?>,
         sortingsToSave: MutableList<Pair<Long, Int>>
     ): Pair<Int, Int> {
-        val notebooksMap = activity.notebooksDB.getNotebooks().associateBy { it.title }.toMutableMap()
-
-        // Update or create notebooks from backup to restore pinned status and sort order
-        notebooks.forEach { importedNotebook ->
-            val existing = notebooksMap[importedNotebook.title]
-            if (existing != null) {
-                // Update properties if they differ
-                if (existing.pinned != importedNotebook.pinned || existing.sortOrder != importedNotebook.sortOrder) {
-                    existing.pinned = importedNotebook.pinned
-                    existing.sortOrder = importedNotebook.sortOrder
-                    activity.notebooksDB.insertOrUpdate(existing)
-                }
-            } else {
-                // Create new notebook with imported properties
-                val newNotebook = importedNotebook.copy(id = null)
-                val newId = activity.notebooksDB.insertOrUpdate(newNotebook)
-                notebooksMap[importedNotebook.title] = newNotebook.copy(id = newId)
-            }
-        }
-
-        var defaultNotebookId: Long? = null
         var maxSortOrder = activity.notesDB.getMaxSortOrder() ?: 0
         var imported = 0
         var skipped = 0
@@ -207,32 +147,13 @@ class NotesHelper(val context: Context) {
                 note.sortOrder = maxSortOrder + 1
             }
 
-            // Determine target notebook
-            val notebookTitle = note.notebookTitle
-            val targetNotebookId = if (notebookTitle != null) {
-                notebooksMap[notebookTitle]?.id ?: run {
-                    val newNotebook = Notebook(null, notebookTitle, PROTECTION_NONE, "")
-                    val newId = activity.notebooksDB.insertOrUpdate(newNotebook)
-                    notebooksMap[notebookTitle] = newNotebook.copy(id = newId)
-                    newId
-                }
-            } else {
-                defaultNotebookId ?: (
-                    activity.notebooksDB.getNotebooks().firstOrNull()?.id
-                        ?: activity.notebooksDB.insertOrUpdate(
-                            Notebook(null, activity.getString(R.string.app_launcher_name), PROTECTION_NONE, "")
-                        )
-                    ).also { defaultNotebookId = it }
-            }
-
-            note.notebookId = targetNotebookId
             note.deletedTs = 0L
             // The backup holds the text of file-linked notes. Without the file on this device the note becomes a normal note
             if (note.path.isNotEmpty() && !isLinkedFileAvailable(note.path)) {
                 note.path = ""
             }
 
-            val existingNoteId = activity.notesDB.getNoteIdWithTitleInNotebook(note.title, targetNotebookId)
+            val existingNoteId = activity.notesDB.getNoteIdWithTitle(note.title)
             val existingNote = existingNoteId?.let { activity.notesDB.getNoteWithId(it) }
             // Compare with the linked file's text, as that is what export wrote for a file-linked note
             val existingValue = existingNote?.let { it.getNoteStoredValue(activity) ?: it.value }
@@ -244,7 +165,7 @@ class NotesHelper(val context: Context) {
                     // Duplicate title but different content -> Rename and import
                     var newTitle = note.title
                     var i = 1
-                    while (activity.notesDB.getNoteIdWithTitleInNotebook(newTitle, targetNotebookId) != null) {
+                    while (activity.notesDB.getNoteIdWithTitle(newTitle) != null) {
                         newTitle = "${note.title} ($i)"
                         i++
                     }
@@ -264,8 +185,6 @@ class NotesHelper(val context: Context) {
     fun exportNotes(notesToBackup: List<Note>, outputStream: OutputStream, password: String? = null): ExportResult {
         return try {
             outputStream.use { stream ->
-                val notebooks = context.notebooksDB.getNotebooks()
-                val notebooksById = notebooks.associateBy { it.id }
                 val config = context.config
                 val checklistSorting = ArrayList<Int?>(notesToBackup.size)
                 val checklistItemOrder = ArrayList<List<Int>?>(notesToBackup.size)
@@ -278,11 +197,8 @@ class NotesHelper(val context: Context) {
                     // The file lists checklist items in on-screen order; the stored order goes alongside so import can restore it
                     val displayOrder = sorting?.let { checklistInDisplayOrder(storedValue, it, config.moveDoneChecklistItems) }
                     checklistItemOrder.add(displayOrder?.second)
-                    note.copy(value = displayOrder?.first ?: storedValue, protectionType = PROTECTION_NONE, protectionHash = "").also { copy ->
-                        copy.notebookTitle = notebooksById[note.notebookId]?.title
-                    }
+                    note.copy(value = displayOrder?.first ?: storedValue, protectionType = PROTECTION_NONE, protectionHash = "")
                 }
-                val exportNotebooks = notebooks.map { it.copy(protectionType = PROTECTION_NONE, protectionHash = "") }
                 val settings = BackupSettings(
                     autosaveNotes = config.autosaveNotes,
                     displaySuccess = config.displaySuccess,
@@ -299,10 +215,10 @@ class NotesHelper(val context: Context) {
                     moveDoneChecklistItems = config.moveDoneChecklistItems,
                     fontSizePercentage = config.fontSizePercentage,
                     addNewChecklistItemsTop = config.addNewChecklistItemsTop,
-                    notebookColumns = config.notebookColumns
+                    noteColumns = config.noteColumns
                 )
                 val itemOrder = if (checklistItemOrder.any { it != null }) checklistItemOrder else emptyList()
-                val backupData = BackupData(exportNotes, exportNotebooks, settings, checklistSorting, itemOrder)
+                val backupData = BackupData(exportNotes, settings, checklistSorting, itemOrder)
 
                 val jsonString = Json.encodeToString(backupData)
                 val payload = if (!password.isNullOrEmpty()) {

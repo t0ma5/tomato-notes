@@ -7,19 +7,14 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.simplemobiletools.commons.helpers.PROTECTION_NONE
-import tomato.notes.R
 import tomato.notes.helpers.DEFAULT_WIDGET_TEXT_COLOR
-import tomato.notes.interfaces.NotebooksDao
 import tomato.notes.interfaces.NotesDao
 import tomato.notes.interfaces.WidgetsDao
-import tomato.notes.models.Notebook
 import tomato.notes.models.Note
 import tomato.notes.models.Widget
 
-@Database(entities = [Note::class, Notebook::class, Widget::class], version = 10, exportSchema = true)
+@Database(entities = [Note::class, Widget::class], version = 11, exportSchema = true)
 abstract class NotesDatabase : RoomDatabase() {
-
-    abstract fun NotebooksDao(): NotebooksDao
 
     abstract fun NotesDao(): NotesDao
 
@@ -34,16 +29,9 @@ abstract class NotesDatabase : RoomDatabase() {
             if (db == null) {
                 synchronized(NotesDatabase::class) {
                     if (db == null) {
-                        // The callback outlives the caller, so it must not hold on to an Activity
                         val appContext = context.applicationContext
                         defaultWidgetBgColor = appContext.resources.getColor(com.simplemobiletools.commons.R.color.default_widget_bg_color)
                         db = Room.databaseBuilder(appContext, NotesDatabase::class.java, "notes.db")
-                            .addCallback(object : Callback() {
-                                override fun onCreate(db: SupportSQLiteDatabase) {
-                                    super.onCreate(db)
-                                    insertFirstNotebook(db, appContext)
-                                }
-                            })
                             .addMigrations(MIGRATION_1_2)
                             .addMigrations(MIGRATION_2_3)
                             .addMigrations(MIGRATION_3_4)
@@ -53,6 +41,7 @@ abstract class NotesDatabase : RoomDatabase() {
                             .addMigrations(MIGRATION_7_8)
                             .addMigrations(MIGRATION_8_9)
                             .addMigrations(MIGRATION_9_10)
+                            .addMigrations(MIGRATION_10_11)
                             .build()
                         db!!.openHelper.setWriteAheadLoggingEnabled(true)
                     }
@@ -63,15 +52,6 @@ abstract class NotesDatabase : RoomDatabase() {
 
         // No-op: the singleton lives for the whole process; dropping it would leak an open connection and race new readers
         fun destroyInstance() {}
-
-        // Runs inside onCreate on the creating connection, so the default notebook exists before any query sees the db
-        private fun insertFirstNotebook(database: SupportSQLiteDatabase, context: Context) {
-            val defaultNotebookTitle = context.getString(R.string.app_launcher_name)
-            database.execSQL(
-                "INSERT OR IGNORE INTO notebooks(id, title, protection_type, protection_hash, pinned, sort_order) VALUES(1, ?, $PROTECTION_NONE, '', 0, 0)",
-                arrayOf<Any?>(defaultNotebookTitle)
-            )
-        }
 
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(database: SupportSQLiteDatabase) {
@@ -161,6 +141,35 @@ abstract class NotesDatabase : RoomDatabase() {
                     database.execSQL("ALTER TABLE notes ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
                 }
                 database.execSQL("UPDATE notes SET sort_order = id WHERE sort_order = 0")
+            }
+        }
+
+        // Notebooks are gone: every note stays, in one list
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // SQLite before 3.35 (Android 13 and older) can't drop a column, so both tables are rebuilt without notebook_id
+                database.execSQL(
+                    "CREATE TABLE notes_new (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, value TEXT NOT NULL, type INTEGER NOT NULL, path TEXT NOT NULL, protection_type INTEGER NOT NULL, protection_hash TEXT NOT NULL, pinned INTEGER NOT NULL DEFAULT 0, deleted_ts INTEGER NOT NULL DEFAULT 0, tags TEXT NOT NULL DEFAULT '', is_read_only INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0)"
+                )
+                database.execSQL(
+                    "INSERT INTO notes_new (id, title, value, type, path, protection_type, protection_hash, pinned, deleted_ts, tags, is_read_only, sort_order) SELECT id, title, value, type, path, protection_type, protection_hash, pinned, deleted_ts, tags, is_read_only, sort_order FROM notes"
+                )
+                database.execSQL("DROP TABLE notes")
+                database.execSQL("ALTER TABLE notes_new RENAME TO notes")
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_notes_id ON notes (id)")
+
+                // Rows of notebook widgets are left out, that widget no longer exists
+                database.execSQL(
+                    "CREATE TABLE widgets_new (id INTEGER PRIMARY KEY AUTOINCREMENT, widget_id INTEGER NOT NULL, note_id INTEGER NOT NULL, widget_bg_color INTEGER NOT NULL, widget_text_color INTEGER NOT NULL, widget_show_title INTEGER NOT NULL)"
+                )
+                database.execSQL(
+                    "INSERT INTO widgets_new (id, widget_id, note_id, widget_bg_color, widget_text_color, widget_show_title) SELECT id, widget_id, note_id, widget_bg_color, widget_text_color, widget_show_title FROM widgets WHERE notebook_id <= 0"
+                )
+                database.execSQL("DROP TABLE widgets")
+                database.execSQL("ALTER TABLE widgets_new RENAME TO widgets")
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_widgets_widget_id ON widgets (widget_id)")
+
+                database.execSQL("DROP TABLE notebooks")
             }
         }
 

@@ -27,15 +27,12 @@ import tomato.notes.adapters.CounterAdapter
 import tomato.notes.databinding.WidgetConfigBinding
 import tomato.notes.extensions.config
 import tomato.notes.extensions.getPercentageFontSize
-import tomato.notes.extensions.notebooksDB
-import tomato.notes.extensions.unlockNotebookIfNeeded
 import tomato.notes.extensions.updateWidgets
 import tomato.notes.extensions.widgetsDB
 import tomato.notes.helpers.*
 import tomato.notes.models.ChecklistItem
 import tomato.notes.models.CounterItem
 import tomato.notes.models.Note
-import tomato.notes.models.Notebook
 import tomato.notes.models.NoteType
 import tomato.notes.models.Widget
 
@@ -49,7 +46,6 @@ class WidgetConfigureActivity : SimpleActivity() {
     private var mIsCustomizingColors = false
     private var mShowTitle = false
     private var mNotes = listOf<Note>()
-    private var mNotebooks = mapOf<Long?, Notebook>()
     private var mAllWidgetIds = intArrayOf()
     private val binding by viewBinding(WidgetConfigBinding::inflate)
 
@@ -124,20 +120,14 @@ class WidgetConfigureActivity : SimpleActivity() {
         binding.textNoteViewTitle.beGoneIf(!mShowTitle)
 
         NotesHelper(this).getNotes { notes ->
-            ensureBackgroundThread {
-                val notebooks = notebooksDB.getNotebooks().associateBy { it.id }
-                runOnUiThread {
-                    mNotes = notes
-                    mNotebooks = notebooks
-                    onNotesLoaded()
-                }
-            }
+            mNotes = notes
+            onNotesLoaded()
         }
     }
 
     private fun onNotesLoaded() {
         binding.notesPickerHolder.beVisibleIf(mNotes.size > 1 && !mIsCustomizingColors)
-        val note = mNotes.firstOrNull { !it.isLocked() && NotebookUnlockSession.canShow(mNotebooks[it.notebookId]) }
+        val note = mNotes.firstOrNull { !it.isLocked() }
 
         if (mNotes.size == 1 && note == null) {
             unlockAndShowNote(mNotes.first()) { finish() }
@@ -146,39 +136,22 @@ class WidgetConfigureActivity : SimpleActivity() {
         }
     }
 
-    // The preview shows the note's content, so both the notebook lock and the note lock must be passed first
+    // The preview shows the note's content, so its lock must be passed first
     private fun unlockAndShowNote(note: Note, failureCallback: (() -> Unit)? = null) {
-        val notebook = mNotebooks[note.notebookId]
-        val showNote = {
-            if (note.protectionType == PROTECTION_NONE) {
-                updateCurrentNote(note)
-            } else {
-                // The commons biometric prompt reports each misread finger as a failure, so don't close on it
-                performNoteSecurityCheck(note, if (note.protectionType == PROTECTION_FINGERPRINT) null else failureCallback) {
-                    updateCurrentNote(note)
-                }
-            }
-        }
-
-        if (NotebookUnlockSession.canShow(notebook)) {
-            showNote()
+        if (note.protectionType == PROTECTION_NONE) {
+            updateCurrentNote(note)
         } else {
-            unlockNotebookIfNeeded(notebook, onCancel = { failureCallback?.invoke() }) { showNote() }
+            // The commons biometric prompt reports each misread finger as a failure, so don't close on it
+            performNoteSecurityCheck(note, if (note.protectionType == PROTECTION_FINGERPRINT) null else failureCallback) {
+                updateCurrentNote(note)
+            }
         }
     }
 
     private fun showNoteSelector() {
-        // This screen opens from the home screen, so a note in a locked notebook is listed without its title
-        // ("Note in <notebook>") until that notebook is unlocked; picking it asks for the lock
         val items = ArrayList<RadioItem>()
         mNotes.forEach {
-            val notebook = mNotebooks[it.notebookId]
-            val title = if (notebook == null || NotebookUnlockSession.canShow(notebook)) {
-                it.title
-            } else {
-                getString(R.string.deleted_note_in_notebook, notebook.title)
-            }
-            items.add(RadioItem(it.id!!.toInt(), title))
+            items.add(RadioItem(it.id!!.toInt(), it.title))
         }
 
         RadioGroupDialog(this, items, mCurrentNoteId.toInt()) {

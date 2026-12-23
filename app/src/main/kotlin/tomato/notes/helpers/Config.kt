@@ -37,10 +37,6 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(SHOW_KEYBOARD, false)
         set(showKeyboard) = prefs.edit().putBoolean(SHOW_KEYBOARD, showKeyboard).apply()
 
-    var showNotebooks: Boolean
-        get() = prefs.getBoolean(SHOW_NOTEBOOKS, false)
-        set(showNotebooks) = prefs.edit().putBoolean(SHOW_NOTEBOOKS, showNotebooks).apply()
-
     fun applyDefaultDarkRedThemeIfNeeded() {
         if (prefs.getInt(DARK_RED_THEME_REVISION_KEY, 0) >= DARK_RED_THEME_REVISION) {
             return
@@ -86,10 +82,6 @@ class Config(context: Context) : BaseConfig(context) {
     var currentNoteId: Long
         get() = prefs.getLong(CURRENT_NOTE_ID, 1L)
         set(id) = prefs.edit().putLong(CURRENT_NOTE_ID, id).apply()
-
-    var currentNotebookId: Long
-        get() = prefs.getLong(CURRENT_NOTEBOOK_ID, 1L)
-        set(id) = prefs.edit().putLong(CURRENT_NOTEBOOK_ID, id).apply()
 
     var widgetNoteId: Long
         get() = prefs.getLong(WIDGET_NOTE_ID, 1L)
@@ -137,9 +129,9 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(ADD_NEW_CHECKLIST_ITEMS_TOP, false)
         set(addNewCheckListItemsTop) = prefs.edit().putBoolean(ADD_NEW_CHECKLIST_ITEMS_TOP, addNewCheckListItemsTop).apply()
 
-    var notebookColumns: Int
-        get() = prefs.getInt(NOTEBOOK_COLUMNS, 2).coerceIn(1, 4)
-        set(notebookColumns) = prefs.edit().putInt(NOTEBOOK_COLUMNS, notebookColumns.coerceIn(1, 4)).apply()
+    var noteColumns: Int
+        get() = prefs.getInt(NOTE_COLUMNS, 2).coerceIn(1, 4)
+        set(noteColumns) = prefs.edit().putInt(NOTE_COLUMNS, noteColumns.coerceIn(1, 4)).apply()
 
     var useRecycleBin: Boolean
         get() = prefs.getBoolean(USE_RECYCLE_BIN, true)

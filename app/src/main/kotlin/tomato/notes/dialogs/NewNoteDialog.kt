@@ -16,12 +16,10 @@ class NewNoteDialog(
     val activity: Activity,
     title: String? = null,
     val setChecklistAsDefault: Boolean,
-    notebookId: Long = 0L,
     callback: (note: Note) -> Unit,
     cancelCallback: (() -> Unit)? = null
 ) {
     init {
-        val targetNotebookId = if (notebookId > 0L) notebookId else activity.config.currentNotebookId
         val binding = DialogNewNoteBinding.inflate(activity.layoutInflater).apply {
             val defaultType = when {
                 setChecklistAsDefault -> typeChecklist.id
@@ -53,7 +51,7 @@ class NewNoteDialog(
                         ensureBackgroundThread {
                             when {
                                 newTitle.isEmpty() -> activity.toast(R.string.no_title)
-                                activity.notesDB.getNoteIdWithTitleInNotebook(newTitle, targetNotebookId) != null -> activity.toast(R.string.title_taken)
+                                activity.notesDB.getNoteIdWithTitle(newTitle) != null -> activity.toast(R.string.title_taken)
                                 else -> {
                                     val type = when (binding.newNoteType.checkedRadioButtonId) {
                                         binding.typeChecklist.id -> NoteType.TYPE_CHECKLIST
@@ -64,7 +62,6 @@ class NewNoteDialog(
                                     activity.config.lastCreatedNoteType = type.value
                                     val newNote = Note(
                                         id = null,
-                                        notebookId = targetNotebookId,
                                         title = newTitle,
                                         value = "",
                                         type = type,

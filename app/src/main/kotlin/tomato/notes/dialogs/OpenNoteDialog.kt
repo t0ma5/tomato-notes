@@ -12,7 +12,7 @@ import tomato.notes.databinding.DialogOpenNoteBinding
 import tomato.notes.helpers.NotesHelper
 import tomato.notes.models.Note
 
-class OpenNoteDialog(val activity: BaseSimpleActivity, private val notebookId: Long, val callback: (checkedId: Long, newNote: Note?) -> Unit) {
+class OpenNoteDialog(val activity: BaseSimpleActivity, val callback: (checkedId: Long, newNote: Note?) -> Unit) {
     private var dialog: AlertDialog? = null
 
     init {
@@ -21,7 +21,7 @@ class OpenNoteDialog(val activity: BaseSimpleActivity, private val notebookId: L
         val noteItemWidth = activity.resources.getDimensionPixelSize(R.dimen.grid_note_item_width)
         binding.dialogOpenNoteList.layoutManager = AutoStaggeredGridLayoutManager(noteItemWidth, StaggeredGridLayoutManager.VERTICAL)
 
-        NotesHelper(activity).getNotesInNotebook(notebookId) {
+        NotesHelper(activity).getNotes {
             initDialog(it, binding)
         }
     }
@@ -37,7 +37,6 @@ class OpenNoteDialog(val activity: BaseSimpleActivity, private val notebookId: L
             NewNoteDialog(
                 activity = activity,
                 setChecklistAsDefault = false,
-                notebookId = notebookId,
                 callback = { note ->
                     callback(0, note)
                     dialog?.dismiss()

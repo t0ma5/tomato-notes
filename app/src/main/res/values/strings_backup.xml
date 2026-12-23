@@ -18,11 +18,4 @@
     <string name="backup_password_needed">Backup password needed, automatic backups are paused. Tap to set it.</string>
     <string name="import_encrypted_backup">Encrypted backup, enter its password</string>
     <string name="backup_file_too_large">The file is too large to import, the limit is 10 MB</string>
-
-    <!-- Manual export: notes of locked notebooks the user did not unlock -->
-    <string name="unlock_notebook_to_export">Unlock “%s” to export its notes</string>
-    <plurals name="export_skipped_locked_notebook_notes">
-        <item quantity="one">%d note in a locked notebook was left out</item>
-        <item quantity="other">%d notes in locked notebooks were left out</item>
-    </plurals>
 </resources>

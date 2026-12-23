@@ -18,7 +18,6 @@ import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import tomato.notes.R
 import tomato.notes.activities.SplashActivity
 import tomato.notes.extensions.config
-import tomato.notes.extensions.notebooksDB
 import tomato.notes.extensions.notesDB
 import tomato.notes.extensions.widgetsDB
 import tomato.notes.models.Widget
@@ -27,7 +26,7 @@ import tomato.notes.services.WidgetService
 // Material You widget colors, Android 12+ only. Global like the other widget colors.
 fun Context.useWidgetDynamicColors() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && config.widgetUseDynamicColors
 
-// Both widget layouts have the same views, so the note and notebook widgets share this
+// Both widget layouts (before and from Android 12) have the same views
 fun RemoteViews.applyWidgetBackground(bgColor: Int, useDynamicColors: Boolean) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         // The launcher may reapply onto the existing views, so always set both
@@ -69,18 +68,12 @@ class MyWidgetProvider : AppWidgetProvider() {
                 for (widgetId in appWidgetIds) {
                     // A widget without a stored row still gets drawn, showing the "deleted" state instead of stale content
                     val widget = context.widgetsDB.getWidgetWithWidgetId(widgetId) ?: getMissingWidget(context, widgetId)
-                    if (widget.isNotebookWidget()) {
-                        continue
-                    }
                     val views = RemoteViews(context.packageName, R.layout.widget)
                     val note = context.notesDB.getNoteWithId(widget.noteId)?.takeUnless { it.isDeleted() }
-                    // Titles of notes in a locked notebook stay hidden on the home screen
-                    val notebook = note?.let { context.notebooksDB.getNotebookWithId(it.notebookId) }
-                    val title = if (note == null || notebook?.isLocked() == true) "" else note.title
                     val useDynamicColors = context.useWidgetDynamicColors()
                     views.applyWidgetBackground(widget.widgetBgColor, useDynamicColors)
                     views.applyWidgetTextColor(R.id.widget_note_title, widget.widgetTextColor, useDynamicColors)
-                    views.setText(R.id.widget_note_title, title)
+                    views.setText(R.id.widget_note_title, note?.title ?: "")
                     views.setVisibleIf(R.id.widget_note_title, widget.widgetShowTitle)
                     setupAppOpenIntent(context, views, android.R.id.background, widget)
 

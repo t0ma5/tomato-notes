@@ -49,7 +49,6 @@ fun File.readNoteText(maxBytes: Int = MAX_NOTE_FILE_BYTES): String = inputStream
 @TypeConverters(NoteTypeConverter::class)
 data class Note(
     @PrimaryKey(autoGenerate = true) var id: Long? = null,
-    @ColumnInfo(name = "notebook_id") var notebookId: Long = 1L,
     @ColumnInfo(name = "title") var title: String,
     @ColumnInfo(name = "value") var value: String,
     @ColumnInfo(name = "type") var type: NoteType,
@@ -62,9 +61,6 @@ data class Note(
     @ColumnInfo(name = "is_read_only", defaultValue = "0") var isReadOnly: Boolean = false,
     @ColumnInfo(name = "sort_order", defaultValue = "0") var sortOrder: Int = 0
 ) {
-    @Ignore
-    var notebookTitle: String? = null
-
     fun getNoteStoredValue(context: Context): String? {
         return if (path.isNotEmpty()) {
             try {

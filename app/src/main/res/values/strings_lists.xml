@@ -6,10 +6,8 @@
     <string name="list_filter_pinned">Pinned</string>
     <string name="list_filter_locked">Locked</string>
 
-    <!-- Empty states of the notes and notebooks screens -->
+    <!-- Empty states of the notes screen -->
     <string name="list_empty_notes">No notes yet</string>
-    <string name="list_empty_notebook">This notebook has no notes yet</string>
-    <string name="list_empty_notebooks">No notebooks yet</string>
     <string name="list_new_note">New note</string>
     <string name="list_no_matching_notes">No matching notes</string>
     <string name="list_clear_filter">Clear filter</string>

@@ -20,7 +20,6 @@ import tomato.notes.R
 import tomato.notes.databases.NotesDatabase
 import tomato.notes.dialogs.UnlockNotesDialog
 import tomato.notes.helpers.*
-import tomato.notes.interfaces.NotebooksDao
 import tomato.notes.interfaces.NotesDao
 import tomato.notes.interfaces.WidgetsDao
 import tomato.notes.models.Note
@@ -33,8 +32,6 @@ val Context.config: Config get() = Config.newInstance(applicationContext)
 
 val Context.notesDB: NotesDao get() = NotesDatabase.getInstance(applicationContext).NotesDao()
 
-val Context.notebooksDB: NotebooksDao get() = NotesDatabase.getInstance(applicationContext).NotebooksDao()
-
 val Context.widgetsDB: WidgetsDao get() = NotesDatabase.getInstance(applicationContext).WidgetsDao()
 
 fun Context.updateWidgets() {
@@ -43,15 +40,6 @@ fun Context.updateWidgets() {
         Intent(applicationContext, MyWidgetProvider::class.java).apply {
             action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, widgetIDs)
-            sendBroadcast(this)
-        }
-    }
-
-    val notebookWidgetIDs = AppWidgetManager.getInstance(applicationContext)?.getAppWidgetIds(ComponentName(applicationContext, NotebookWidgetProvider::class.java)) ?: intArrayOf()
-    if (notebookWidgetIDs.isNotEmpty()) {
-        Intent(applicationContext, NotebookWidgetProvider::class.java).apply {
-            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, notebookWidgetIDs)
             sendBroadcast(this)
         }
     }
@@ -211,7 +199,7 @@ fun Context.getAutoBackupPassword(): String? = BackupKeyStore.unwrap(config.auto
 // True when automatic backups can't run until the user sets a backup password
 fun Context.isAutoBackupPasswordNeeded() = config.autoBackupPasswordNeeded || config.autoBackupPassword.isEmpty()
 
-// Runs on a background thread: Room refuses main-thread queries and exportNotes reads notebooks
+// Runs on a background thread: Room refuses main-thread queries and exportNotes may read linked files
 private fun Context.backupNotesSync(notifySuccess: Boolean) {
     // Automatic backups are always encrypted. Without a usable password nothing is written, Settings shows why
     val password = getAutoBackupPassword()

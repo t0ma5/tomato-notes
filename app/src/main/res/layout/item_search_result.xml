@@ -23,6 +23,6 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:textSize="@dimen/normal_text_size"
-        tools:text="General note" />
+        tools:text="work" />
 
 </LinearLayout>

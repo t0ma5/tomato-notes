@@ -32,16 +32,16 @@
         android:title="@string/redo"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/copy_note"
+        android:title="@string/copy_note"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/share"
         android:title="@string/share"
         app:showAsAction="never" />
     <item
         android:id="@+id/edit_tags"
         android:title="@string/tags"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/move_note"
-        android:title="@string/move"
         app:showAsAction="never" />
     <item
         android:id="@+id/delete_note"

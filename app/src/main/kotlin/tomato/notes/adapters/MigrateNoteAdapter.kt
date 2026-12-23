@@ -9,18 +9,15 @@ import com.simplemobiletools.commons.extensions.beVisibleIf
 import com.simplemobiletools.commons.views.MyRecyclerView
 import tomato.notes.databinding.ItemMigrateNoteBinding
 import tomato.notes.models.Note
-import tomato.notes.models.Notebook
 
 class MigrateNoteAdapter(
     activity: BaseSimpleActivity,
     private val notes: List<Note>,
-    private val notebooks: List<Notebook>,
     recyclerView: MyRecyclerView,
     itemClick: (Any) -> Unit
 ) : MyRecyclerViewAdapter(activity, recyclerView, itemClick) {
 
     private val onItemClick = itemClick as (Note) -> Unit
-    private val notebookMap = notebooks.associateBy { it.id }
 
     override fun getActionMenuId() = 0
 
@@ -59,10 +56,10 @@ class MigrateNoteAdapter(
             migrateNoteTitle.text = note.title
             migrateNoteTitle.setTextColor(textColor)
             // Follows the active theme (incl. Material You); 0.7 keeps >= 4.5:1 on light and dark
-            migrateNoteNotebook.setTextColor(textColor.adjustAlpha(0.7f))
-            val notebook = notebookMap[note.notebookId]
-            migrateNoteNotebook.text = notebook?.title ?: ""
-            migrateNoteNotebook.beVisibleIf(notebook != null)
+            migrateNoteTags.setTextColor(textColor.adjustAlpha(0.7f))
+            val tags = note.formattedTags()
+            migrateNoteTags.text = tags
+            migrateNoteTags.beVisibleIf(tags.isNotEmpty())
         }
     }
 }
