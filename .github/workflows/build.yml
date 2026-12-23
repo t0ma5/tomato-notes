@@ -131,6 +131,14 @@ jobs:
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platforms;android-36"
 
+      # Robolectric downloads its Android files while the tests run, outside of the Gradle cache
+      - name: Cache the Android files of the tests
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/kotlin/tomato/notes/NotesTest.kt') }}
+          restore-keys: robolectric-
+
       - name: Unit tests
         run: |
           chmod +x gradlew
