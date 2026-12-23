@@ -2,7 +2,6 @@ plugins {
     alias(libs.plugins.library)
     alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.kotlinCompose)
-    alias(libs.plugins.ksp)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.parcelize)
     `maven-publish`
@@ -90,6 +89,5 @@ dependencies {
     api(libs.gson)
 
     api(libs.glide)
-    ksp(libs.glide.compiler)
 
 }

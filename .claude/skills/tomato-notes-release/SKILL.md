@@ -31,15 +31,15 @@ If you build locally, always sign with the same GitHub key. Always add new featu
 When you add a user-visible feature:
 
 1. Add a bullet under **New features in this fork** in `README.md`, in the right group (Organize, Private, Write, Home screen, No nags).
-2. Add the same item to the newest `## New in <version>` section in the `body:` of **Publish GitHub Release** in `.github/workflows/build.yml`.
+2. Add the same item to `.github/RELEASE_NOTES.md`, the text of the next GitHub release (see below).
 3. Add it to `CHANGELOG.md` under the current version.
 4. Add it to `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 
-Every GitHub Release **must** have a numbered user-facing list in `body:`. Never ship a tag with only auto-generated git notes. `generate_release_notes: true` can stay for the commit log underneath.
+Every GitHub Release **must** have a numbered user-facing list in `.github/RELEASE_NOTES.md`. Never ship a tag with only auto-generated git notes. `generate_release_notes: true` can stay for the commit log underneath.
 
 ### Release text layout (from 1.3 on)
 
-The `body:` starts with `## New in <version>` on its very first line. **Nothing above it**: no intro, no blank line, no note. These lines were removed on purpose and must never come back, in any wording:
+`.github/RELEASE_NOTES.md` starts with `## New in <version>` on its very first line. **Nothing above it**: no intro, no blank line, no note. These lines were removed on purpose and must never come back, in any wording:
 
 - the APK / ABI list (`Tomato-Notes_<version>-FOSS-arm64-v8a.apk`, `armeabi-v7a`, `x86_64`, `universal`, "for most phones", "for emulators", ...)
 - the applicationId line (`Release-signed FOSS APKs for applicationId tomato.notes`, "sits next to Simple Notes Pro", "Launcher name is Notes")
@@ -49,23 +49,16 @@ The `body:` starts with `## New in <version>` on its very first line. **Nothing 
 
 The APK names live in `README.md`; the GitHub assets list shows the files.
 
-Older sections roll up below the new one, newest first, unchanged:
+**Only the new version** (owner, 24.12.26): the file holds one section, for the version being released. Older versions stay in `CHANGELOG.md` and in their own GitHub releases, never below the new section.
 
 ```
-## New in 1.3
+## New in 1.5
 
 1. **Short title** — One or two sentences of what changed and why it matters.
 2. **Short title** — ...
-
-## New in 1.2
-
-1. ...
-
-## New in 1.1
-...
 ```
 
-For a new release, insert the new `## New in <version>` section at the top of `body:` and leave every older section below it as it is. Never replace or delete an older section. Group related work under one number. Match the previous release: bold title, em dash, concrete behavior.
+For a new release, replace the whole file. The first line must name the version in `gradle/libs.versions.toml`: the publish job stops when it doesn't. Group related work under one number. Match the previous release: bold title, em dash, concrete behavior.
 
 This applies to future releases only. Don't edit the text of releases already published on GitHub.
 
@@ -78,6 +71,14 @@ CI (`build.yml`) runs on pushes to `master` and on `v*` tags. To avoid building 
 - To check that unreleased work compiles, push it as a normal (non-`Release `) commit; that builds once on master. Then the version-bump commit and tag build once more on the tag.
 - Docs-only pushes (README, CHANGELOG, CONTRIBUTING, LICENSE, fastlane, graphics, .claude) don't build at all (`paths-ignore`). Tag pushes always build.
 - For any other push that shouldn't build, add `[skip ci]` to the commit message.
+
+## Checks on GitHub
+
+Every build also runs a `check` job next to it: unit tests (`app/src/test`, Robolectric, no emulator), lint, and "Database schema is committed". A release is published only when build and check both pass.
+
+- Lint fails only on issues that are not in `app/lint-baseline.xml`. Fix new ones, don't add them to the baseline.
+- When the database version goes up: add the migration, add a start version to `DatabaseUpdateTest`, and commit the new `app/schemas/.../<version>.json`. Without a local build, take that file from the `reports` artifact of the failed run.
+- Dependabot opens one grouped pull request a month for the app, `Simple-Commons` and the GitHub actions. It can't read the signing secrets, so for it only `check` runs.
 
 ## Names
 
