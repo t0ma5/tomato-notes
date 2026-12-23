@@ -544,7 +544,7 @@ val proPackages = arrayListOf("draw", "gallery", "filemanager", "contacts", "not
 
 fun mydebug(message: String) = Log.e("DEBUG", message)
 
-fun getQuestionMarks(size: Int) = ("?," * size).trimEnd(',')
+fun getQuestionMarks(size: Int) = "?,".repeat(size).trimEnd(',')
 
 fun getFilePlaceholderDrawables(context: Context): HashMap<String, Drawable> {
     val fileDrawables = HashMap<String, Drawable>()
