@@ -115,6 +115,7 @@
     </style>
 
     <style name="Widget.App.Button" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="cornerRadius">@dimen/material_button_corner_radius</item>
         <item name="android:textColor">@color/you_primary_color</item>
     </style>
 

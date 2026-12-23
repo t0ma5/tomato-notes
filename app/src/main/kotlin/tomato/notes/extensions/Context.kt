@@ -114,6 +114,7 @@ fun View.applyNoteCardBackground() {
     background = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         setColor(surface)
+        cornerRadius = resources.getDimension(R.dimen.note_card_corner_radius)
         setStroke((1 * resources.displayMetrics.density).toInt().coerceAtLeast(1), stroke)
     }
 }

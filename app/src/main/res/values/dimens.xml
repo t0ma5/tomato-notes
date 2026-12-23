@@ -8,4 +8,6 @@
     <dimen name="open_note_popup_lock_size">56dp</dimen>
     <!-- 56dp button + 16dp margin below it + 16dp gap -->
     <dimen name="fab_list_bottom_padding">88dp</dimen>
+    <dimen name="note_card_corner_radius">4dp</dimen>
+    <dimen name="chip_corner_radius">4dp</dimen>
 </resources>

@@ -13,8 +13,11 @@
     <dimen name="settings_label_start_margin">22dp</dimen>
     <dimen name="min_radio_checkbox_height">44dp</dimen>
 
-    <dimen name="material_dialog_corner_radius">28dp</dimen>
-    <dimen name="material_button_corner_radius">24dp</dimen>
+    <!-- Corner sizes from the Material 3 scale (4, 8, 12, 16, 28), on purpose smaller than its defaults -->
+    <dimen name="material_dialog_corner_radius">12dp</dimen>
+    <dimen name="material_button_corner_radius">8dp</dimen>
+    <dimen name="menu_corner_radius">4dp</dimen>
+    <dimen name="fab_corner_radius">8dp</dimen>
     <dimen name="social_logo">40dp</dimen>
     <dimen name="color_sample_size">34dp</dimen>
     <dimen name="shortcut_size">64dp</dimen>

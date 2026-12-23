@@ -44,7 +44,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/notes_filter_all"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Widget.App.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
@@ -52,21 +52,21 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/notes_filter_pinned"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Widget.App.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/list_filter_pinned" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/notes_filter_checklists"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Widget.App.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/checklist" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/notes_filter_locked"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Widget.App.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/list_filter_locked" />
@@ -120,7 +120,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/activity_margin"
-                    android:text="@string/list_new_note" />
+                    android:text="@string/list_new_note"
+                    app:cornerRadius="@dimen/material_button_corner_radius" />
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>

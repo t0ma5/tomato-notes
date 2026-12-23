@@ -2,4 +2,13 @@
 
     <style name="AppTheme" parent="AppTheme.Base"/>
 
+    <style name="Widget.App.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.App.Chip</item>
+    </style>
+
+    <style name="ShapeAppearanceOverlay.App.Chip" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/chip_corner_radius</item>
+    </style>
+
 </resources>
