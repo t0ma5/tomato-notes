@@ -65,7 +65,7 @@ Release APKs come from `assembleCoreRelease` (local and GitHub Actions). Names:
 | --- | --- |
 | App ID | `tomato.notes` |
 | GitHub repo | [t0ma5/tomato-notes](https://github.com/t0ma5/tomato-notes) |
-| App version | 1.3 (versionCode 103) |
+| App version | 1.4 (versionCode 104) |
 | minSdk | 23 |
 | targetSdk / compileSdk | 36 (Android 16) |
 | JVM bytecode | 17 |

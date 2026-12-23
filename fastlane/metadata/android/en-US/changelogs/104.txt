@@ -1,3 +1,5 @@
- * Improve exporting of password protected notes
- * Allow creating note shortcuts
- * Added some stability, translation and UX improvements
+* Notebooks are gone: all notes are in one list, every note is kept
+* Notes of a locked notebook are no longer locked, lock them one by one
+* Backups from 1.3 and older can't be imported, make a new one
+* Copy text copies the whole note as plain text
+* Narrower dropdown menus

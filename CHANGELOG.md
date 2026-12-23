@@ -1,6 +1,17 @@
 Changelog
 ==========
 
+Version 1.4 *(2026-12-24)*
+----------------------------
+
+ * Notebooks are removed; all notes are in one list and every note is kept
+ * The notebook widget and "Move to notebook" are removed
+ * Notes of a locked notebook are no longer locked; lock them one by one
+ * Backups made by 1.3 and older can't be imported
+ * Copy text in the note menu copies the whole note as plain text
+ * Dropdown menus are as wide as their longest line
+ * "Markdown preview" is now "Markdown view"
+
 Version 1.3 *(2026-12-09)*
 ----------------------------
 
